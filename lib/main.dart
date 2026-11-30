@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'screens/menu.dart';
 
 const _green = Color(0x006C49);
-const _background = Color(0xfff8f8fd);
+const _background = Color(0xFAF8FF);
 const _ink = Color(0xff18232c);
 
 void main() => runApp(const MyApp());

@@ -76,7 +76,7 @@ class _MyHomePageState extends State<MyHomePage> {
           icon: const Icon(Icons.campaign),
           label: const Text("Lapor Sampah"),
           backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Theme.of(context).colorScheme.secondary,
+          foregroundColor: Colors.white,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
@@ -102,19 +102,56 @@ class HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.eco, size: 80, color: Theme.of(context).colorScheme.primary),
-          SizedBox(height: 16),
-          Text(
-            'Selamat datang di Waste Whistle!',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    return Center
+    (
+      child: Column
+      (
+        mainAxisSize: MainAxisSize.max,
+        children: 
+        [
+          Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Container
+            (
+              padding: EdgeInsetsGeometry.all(20.0),
+              height: 128,
+              alignment: Alignment.centerLeft,
+              decoration: wasteWhistleBoxDecoration(), 
+              child: Text
+              (
+              "Selamat Pagi, Test",
+              style: TextStyle
+              (
+                  color: Colors.black,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold 
+              )
+              ),
+            ),
           ),
-          SizedBox(height: 8),
+          SizedBox(height: 16),
         ],
       ),
     );
+  }
+
+  BoxDecoration wasteWhistleBoxDecoration() {
+    return BoxDecoration
+            (
+                borderRadius: BorderRadiusGeometry.circular(20),
+                border: Border.all(
+                  color: const Color(0x0A002115),
+                  width: 0.8,
+                  ),
+                color: Colors.white,
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x12002115),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                      offset: Offset(0, 3),
+                      ),
+                ]
+            );
   }
 }
