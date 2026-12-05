@@ -71,7 +71,13 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
       floatingActionButton: FloatingActionButton.extended
       (
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ReportWastePage())),
+          onPressed: () async {
+            final tab = await Navigator.push<int>(
+              context,
+              MaterialPageRoute(builder: (_) => ReportWastePage(tabIndex: _currentIndex)),
+            );
+            if (mounted && tab != null) setState(() => _currentIndex = tab);
+          },
           tooltip: "Lapor Sampah",
           icon: const Icon(Icons.campaign),
           label: const Text("Lapor Sampah"),

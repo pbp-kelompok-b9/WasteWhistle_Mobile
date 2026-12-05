@@ -1,0 +1,122 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+const reportingServer = String.fromEnvironment(
+  'REPORTING_SERVER',
+  defaultValue: 'https://ahmad-rafa-wastewhistle9b.pws.cs.ui.ac.id',
+);
+
+class ReportError implements Exception {
+  const ReportError(this.message, [this.status]);
+  final String message;
+  final int? status;
+  @override
+  String toString() => message;
+}
+
+class ReportApi {
+  ReportApi({http.Client? client, String server = reportingServer})
+    : _client = client ?? http.Client(),
+      _base = Uri.parse(server).resolve('/api/v1/') {
+    if (_base.scheme != 'https' &&
+        !(_base.scheme == 'http' &&
+            [
+              'localhost',
+              '127.0.0.1',
+              '::1',
+              '10.0.2.2',
+            ].contains(_base.host))) {
+      throw const ReportError(
+        'Gunakan HTTPS untuk menghubungkan akun ke server.',
+      );
+    }
+  }
+
+  static final shared = ReportApi();
+  final http.Client _client;
+  final Uri _base;
+  String? _token;
+  bool canModerate = false;
+  bool get signedIn => _token != null;
+
+  void signOut() {
+    _token = null;
+    canModerate = false;
+  }
+
+  Future<http.Response> _request(
+    String method,
+    String path, [
+    Map<String, dynamic>? data,
+  ]) async {
+    final request = http.Request(method, _base.resolve(path))
+      ..followRedirects = false
+      ..headers['Accept'] = 'application/json';
+    final token = _token;
+    if (token != null) request.headers['Authorization'] = 'Token $token';
+    if (data != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(data);
+    }
+    late http.Response response;
+    try {
+      response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      throw const ReportError(
+        'Server belum menjawab. Coba lagi dengan isian yang sama.',
+      );
+    } on http.ClientException {
+      throw const ReportError(
+        'Gagal terhubung ke server. Periksa koneksi lalu coba lagi.',
+      );
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response;
+    }
+    if (response.statusCode == 401 && token == _token) signOut();
+    var message = 'Permintaan gagal (HTTP ${response.statusCode}).';
+    if (response.statusCode == 404) {
+      message = 'Laporan atau endpoint Reporting tidak ditemukan.';
+    }
+    try {
+      final error = jsonDecode(utf8.decode(response.bodyBytes));
+      if (error is Map && error.isNotEmpty) {
+        message = error.entries
+            .map((e) {
+              final text = e.value is List
+                  ? (e.value as List).join(' ')
+                  : e.value.toString();
+              return ['detail', 'non_field_errors'].contains(e.key)
+                  ? text
+                  : '${e.key}: $text';
+            })
+            .join('\n');
+      }
+    } on FormatException {
+      // A deployment without the API may return an HTML error page.
+    }
+    throw ReportError(message, response.statusCode);
+  }
+
+  dynamic _json(http.Response response) =>
+      jsonDecode(utf8.decode(response.bodyBytes));
+
+  Future<void> login(String username, String password) async {
+    final data = _json(
+      await _request('POST', 'auth/token/', {
+        'username': username,
+        'password': password,
+      }),
+    );
+    if (data is! Map || data['token'] is! String) {
+      throw const ReportError('Respons login tidak dikenali.');
+    }
+    _token = data['token'] as String;
+    canModerate = data['can_moderate'] == true;
+  }
+}
