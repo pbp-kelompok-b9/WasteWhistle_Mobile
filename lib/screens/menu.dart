@@ -4,7 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../widgets/bottom_navigation.dart';
-import 'education.dart';
+import 'education/education.dart';
 import 'report_waste.dart';
 import 'rewards.dart';
 import 'waste_bank.dart';
