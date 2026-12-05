@@ -20,7 +20,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
   final username = TextEditingController(), password = TextEditingController();
   List<WasteReport>? rows;
   String? error;
-  bool busy = false;
+  bool busy = false, shared = false;
   int page = 0;
 
   @override
@@ -44,6 +44,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
           : 'Respons server tidak dapat dibaca.';
       if (!api.signedIn) {
         rows = null;
+        shared = false;
         page = 0;
       }
     });
@@ -55,7 +56,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
       error = null;
     });
     try {
-      final items = await api.reports();
+      final items = await api.reports(shared: shared);
       if (mounted) {
         setState(() {
           rows = items;
@@ -109,6 +110,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
       setState(() {
         rows = null;
         page = 0;
+        shared = false;
       });
       return;
     }
@@ -122,18 +124,21 @@ class _ReportWastePageState extends State<ReportWastePage> {
       );
       if (item == null) {
         page = 0;
+        shared = false;
       }
       await load();
     }
   }
 
-  Future<void> removeReport(WasteReport item) async {
+  Future<void> change(WasteReport item, {required bool remove}) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus laporan?'),
+        title: Text(remove ? 'Hapus laporan?' : 'Tandai selesai?'),
         content: Text(
-          'Laporan “${item.title}” dan foto buktinya akan dihapus.',
+          remove
+              ? 'Laporan “${item.title}” dan foto buktinya akan dihapus.'
+              : 'Titik sampah “${item.title}” sudah ditangani?',
         ),
         actions: [
           TextButton(
@@ -142,7 +147,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ya, hapus'),
+            child: Text(remove ? 'Ya, hapus' : 'Ya, selesai'),
           ),
         ],
       ),
@@ -153,7 +158,11 @@ class _ReportWastePageState extends State<ReportWastePage> {
       error = null;
     });
     try {
-      await api.delete(item.id);
+      if (remove) {
+        await api.delete(item.id);
+      } else {
+        await api.resolve(item.id);
+      }
       if (mounted) await load();
     } catch (e) {
       failure(e);
@@ -194,6 +203,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
     if (mounted && !api.signedIn) {
       setState(() {
         rows = null;
+        shared = false;
         page = 0;
       });
     }
@@ -221,7 +231,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
           Wrap(
             spacing: 4,
             children: [
-              if (item.hasPhoto && (item.mine))
+              if (item.hasPhoto && (item.mine || api.canModerate))
                 TextButton(
                   onPressed: () => viewPhoto(item),
                   child: const Text('Lihat foto'),
@@ -231,9 +241,14 @@ class _ReportWastePageState extends State<ReportWastePage> {
                   onPressed: () => editor(item),
                   child: const Text('Edit'),
                 ),
-              if (item.mine)
+              if (!item.resolved && (item.mine || api.canModerate))
                 TextButton(
-                  onPressed: () => removeReport(item),
+                  onPressed: () => change(item, remove: false),
+                  child: const Text('Tandai selesai'),
+                ),
+              if (item.mine || api.canModerate)
+                TextButton(
+                  onPressed: () => change(item, remove: true),
                   child: const Text('Hapus'),
                 ),
             ],
@@ -274,6 +289,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
                   : () => setState(() {
                       api.signOut();
                       rows = null;
+                      shared = false;
                       page = 0;
                       error = null;
                       username.clear();
@@ -361,6 +377,21 @@ class _ReportWastePageState extends State<ReportWastePage> {
                       ),
                     ],
                   ),
+                  if (api.canModerate)
+                    SwitchListTile(
+                      title: const Text('Tampilkan laporan semua warga'),
+                      value: shared,
+                      onChanged: busy
+                          ? null
+                          : (v) {
+                              setState(() {
+                                shared = v;
+                                rows = null;
+                                page = 0;
+                              });
+                              load();
+                            },
+                    ),
                   if (rows != null && items.isEmpty && !busy)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),

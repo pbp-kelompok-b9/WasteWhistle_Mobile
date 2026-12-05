@@ -157,8 +157,10 @@ class ReportApi {
     canModerate = data['can_moderate'] == true;
   }
 
-  Future<List<WasteReport>> reports() async {
-    final rows = _json(await _request('GET', 'reports/')) as List;
+  Future<List<WasteReport>> reports({bool shared = false}) async {
+    final rows = _json(
+      await _request('GET', shared ? 'reports/map/' : 'reports/'),
+    ) as List;
     return rows
         .map((row) => WasteReport.fromJson(row as Map<String, dynamic>))
         .toList();
@@ -172,6 +174,8 @@ class ReportApi {
     );
   }
 
+  Future<void> resolve(int id) async =>
+      await _request('POST', 'reports/$id/resolve/', {});
   Future<void> delete(int id) async => await _request('DELETE', 'reports/$id/');
   Future<Uint8List> photo(int id) async =>
       (await _request('GET', 'reports/$id/photo/')).bodyBytes;

@@ -85,6 +85,132 @@ void main() {
     },
   );
 
+  test(
+    'Klien mengirim edit, resolve, hapus dan akses foto ke rute Django',
+    () async {
+      final calls = <String>[];
+      final api = ReportApi(
+        client: MockClient((req) async {
+          calls.add('${req.method} ${req.url.path}');
+          if (calls.length == 1) {
+            return http.Response('{"token":"x","can_moderate":true}', 200);
+          }
+          expect(req.headers['Authorization'], 'Token x');
+          if (req.method == 'PATCH') {
+            expect(jsonDecode(req.body)['photo'], isNull);
+          }
+          if (req.url.path.endsWith('/map/')) return http.Response('[]', 200);
+          if (req.url.path.endsWith('/photo/')) {
+            return http.Response.bytes([1, 2, 3], 200);
+          }
+          return http.Response('', 204);
+        }),
+      );
+      await api.login('staf', 'sandi');
+      expect(api.canModerate, isTrue);
+      await api.reports(shared: true);
+      await api.save({'title': 'Baru', 'photo': null}, id: 7);
+      await api.resolve(7);
+      expect(await api.photo(7), [1, 2, 3]);
+      await api.delete(7);
+      expect(calls, [
+        'POST /api/v1/auth/token/',
+        'GET /api/v1/reports/map/',
+        'PATCH /api/v1/reports/7/',
+        'POST /api/v1/reports/7/resolve/',
+        'GET /api/v1/reports/7/photo/',
+        'DELETE /api/v1/reports/7/',
+      ]);
+      api.signOut();
+      expect(api.signedIn, isFalse);
+    },
+  );
+  testWidgets(
+    'Staf dapat tindak lanjut laporan warga, pemilik dapat edit dan hapus foto',
+    (tester) async {
+      final row = <String, dynamic>{
+        'id': 8,
+        'title': 'Dekat jembatan',
+        'description': 'Botol plastik',
+        'latitude': '-6.210000',
+        'longitude': '106.800000',
+        'created_at': '2026-12-01T19:05:00Z',
+        'is_resolved': false,
+        'location_note': 'Di halte',
+        'has_photo': true,
+        'is_mine': true,
+      };
+      var deleted = false;
+      final api = ReportApi(
+        client: MockClient((req) async {
+          final path = req.url.path;
+          if (path.endsWith('/auth/token/')) {
+            return http.Response('{"token":"staff","can_moderate":true}', 200);
+          }
+          if (req.method == 'PATCH') {
+            final body = jsonDecode(req.body) as Map;
+            expect(body.containsKey('photo'), isTrue);
+            expect(body['photo'], isNull);
+            row['title'] = body['title'];
+            row['has_photo'] = false;
+            return http.Response(jsonEncode(row), 200);
+          }
+          if (req.method == 'DELETE') {
+            deleted = true;
+            return http.Response('', 204);
+          }
+          if (path.endsWith('/resolve/')) {
+            row['is_resolved'] = true;
+            return http.Response('{}', 200);
+          }
+          return http.Response(
+            jsonEncode(
+              deleted
+                  ? []
+                  : [
+                      {...row, 'is_mine': !path.endsWith('/map/')},
+                    ],
+            ),
+            200,
+          );
+        }),
+      );
+      await api.login('staff', 'sandi');
+      await tester.pumpWidget(MaterialApp(home: ReportWastePage(api: api)));
+      await tester.pumpAndSettle();
+      Future<void> tap(String text) async {
+        final target = find.text(text).last;
+        await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Edit');
+      final title = find.widgetWithText(TextFormField, 'Judul Laporan *');
+      await tester.ensureVisible(title);
+      await tester.enterText(title, 'Sampah jembatan');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tap('Hapus foto');
+      await tap('Lihat pratinjau');
+      await tap('Simpan perubahan');
+      expect(find.text('Sampah jembatan'), findsOneWidget);
+      await tap('Tampilkan laporan semua warga');
+      expect(find.text('Edit'), findsNothing);
+      await tap('Tandai selesai');
+      await tap('Ya, selesai');
+      expect(find.text('Selesai'), findsOneWidget);
+      await tap('Hapus');
+      await tap('Batal');
+      expect(deleted, isFalse);
+      await tap('Hapus');
+      await tap('Ya, hapus');
+      expect(deleted, isTrue);
+      expect(find.text('Belum ada laporan.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('Galeri dapat dibatalkan dan foto terpilih siap dikirim', (
     tester,
   ) async {
