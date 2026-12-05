@@ -93,10 +93,11 @@ class _ReportWastePageState extends State<ReportWastePage> {
     }
   }
 
-  Future<void> editor() async {
+  Future<void> editor([WasteReport? item]) async {
     final result = await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
-        builder: (_) => ReportEditor(api: api, tabIndex: widget.tabIndex),
+        builder: (_) =>
+            ReportEditor(api: api, tabIndex: widget.tabIndex, report: item),
       ),
     );
     if (!mounted) return;
@@ -112,10 +113,52 @@ class _ReportWastePageState extends State<ReportWastePage> {
       return;
     }
     if (result == true) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Laporan berhasil dikirim.')));
-      page = 0;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            item == null ? 'Laporan berhasil dikirim.' : 'Perubahan tersimpan.',
+          ),
+        ),
+      );
+      if (item == null) {
+        page = 0;
+      }
       await load();
+    }
+  }
+
+  Future<void> removeReport(WasteReport item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus laporan?'),
+        content: Text(
+          'Laporan “${item.title}” dan foto buktinya akan dihapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Ya, hapus'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await api.delete(item.id);
+      if (mounted) await load();
+    } catch (e) {
+      failure(e);
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -182,6 +225,16 @@ class _ReportWastePageState extends State<ReportWastePage> {
                 TextButton(
                   onPressed: () => viewPhoto(item),
                   child: const Text('Lihat foto'),
+                ),
+              if (item.mine)
+                TextButton(
+                  onPressed: () => editor(item),
+                  child: const Text('Edit'),
+                ),
+              if (item.mine)
+                TextButton(
+                  onPressed: () => removeReport(item),
+                  child: const Text('Hapus'),
                 ),
             ],
           ),

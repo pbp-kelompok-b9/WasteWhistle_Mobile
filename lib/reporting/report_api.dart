@@ -164,10 +164,15 @@ class ReportApi {
         .toList();
   }
 
-  Future<void> save(Map<String, dynamic> data) async {
-    await _request('POST', 'reports/', data);
+  Future<void> save(Map<String, dynamic> data, {int? id}) async {
+    await _request(
+      id == null ? 'POST' : 'PATCH',
+      id == null ? 'reports/' : 'reports/$id/',
+      data,
+    );
   }
 
+  Future<void> delete(int id) async => await _request('DELETE', 'reports/$id/');
   Future<Uint8List> photo(int id) async =>
       (await _request('GET', 'reports/$id/photo/')).bodyBytes;
 }

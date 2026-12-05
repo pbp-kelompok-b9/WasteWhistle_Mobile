@@ -51,8 +51,14 @@ class ReportBanner extends StatelessWidget {
 }
 
 class ReportEditor extends StatefulWidget {
-  const ReportEditor({super.key, required this.api, required this.tabIndex});
+  const ReportEditor({
+    super.key,
+    required this.api,
+    required this.tabIndex,
+    this.report,
+  });
   final ReportApi api;
+  final WasteReport? report;
   final int tabIndex;
   @override
   State<ReportEditor> createState() => _ReportEditorState();
@@ -66,15 +72,23 @@ class _ReportEditorState extends State<ReportEditor> {
   final lat = TextEditingController(), lon = TextEditingController();
   double? pinLat, pinLon;
   Uint8List? selectedPhoto;
-  bool busy = false, choosing = false, leaving = false;
+  bool removePhoto = false, busy = false, choosing = false, leaving = false;
   bool conflict = false;
   late String submissionId;
   String? error;
+  bool get editing => widget.report != null;
 
   @override
   void initState() {
     super.initState();
     submissionId = newSubmissionId();
+    final old = widget.report;
+    if (old != null) {
+      title.text = old.title;
+      description.text = old.description;
+      note.text = old.note;
+      setPin(old.latitude, old.longitude);
+    }
   }
 
   void setPin(double a, double b) {
@@ -128,6 +142,7 @@ class _ReportEditorState extends State<ReportEditor> {
       if (mounted && photo != null) {
         setState(() {
           selectedPhoto = photo;
+          removePhoto = false;
         });
       }
     } on PlatformException catch (e) {
@@ -165,6 +180,11 @@ class _ReportEditorState extends State<ReportEditor> {
               Text(description.text.trim()),
               if (selectedPhoto != null)
                 Image.memory(selectedPhoto!, height: 120),
+              if (selectedPhoto == null &&
+                  editing &&
+                  widget.report!.hasPhoto &&
+                  !removePhoto)
+                const Text('Foto tersimpan disertakan.'),
             ],
           ),
         ),
@@ -175,7 +195,7 @@ class _ReportEditorState extends State<ReportEditor> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Kirim laporan'),
+            child: Text(editing ? 'Simpan perubahan' : 'Kirim laporan'),
           ),
         ],
       ),
@@ -192,9 +212,10 @@ class _ReportEditorState extends State<ReportEditor> {
         'location_note': note.text.trim(),
         'latitude': double.parse(lat.text).toStringAsFixed(6),
         'longitude': double.parse(lon.text).toStringAsFixed(6),
-        'submission_id': submissionId,
+        if (!editing) 'submission_id': submissionId,
         if (selectedPhoto != null) 'photo': base64Encode(selectedPhoto!),
-      });
+        if (editing && removePhoto) 'photo': null,
+      }, id: widget.report?.id);
       if (mounted) {
         leaving = true;
         Navigator.of(context).pop(true);
@@ -202,7 +223,7 @@ class _ReportEditorState extends State<ReportEditor> {
     } on ReportError catch (e) {
       if (mounted) {
         setState(() {
-          conflict = e.status == 409;
+          conflict = e.status == 409 && !editing;
           error = e.status == 401
               ? 'Sesi berakhir. Kembali ke Laporan Saya untuk masuk lagi.'
               : e.message;
@@ -244,6 +265,7 @@ class _ReportEditorState extends State<ReportEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final hasOld = widget.report?.hasPhoto == true && !removePhoto;
     final locked = busy || choosing;
     return PopScope(
       canPop: !busy || leaving,
@@ -269,7 +291,7 @@ class _ReportEditorState extends State<ReportEditor> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   ReportBanner(
-                    'Lapor Timbunan Sampah',
+                    editing ? 'Edit Laporan' : 'Lapor Timbunan Sampah',
                     caption: 'LAPOR TITIK SAMPAH',
                   ),
                   Card(
@@ -347,6 +369,10 @@ class _ReportEditorState extends State<ReportEditor> {
                               height: 140,
                               fit: BoxFit.contain,
                             ),
+                          if (hasOld && selectedPhoto == null)
+                            const Text(
+                              'Foto dari laporan sebelumnya tersimpan.',
+                            ),
                           OutlinedButton.icon(
                             onPressed: selectPhoto,
                             icon: const Icon(
@@ -355,15 +381,16 @@ class _ReportEditorState extends State<ReportEditor> {
                             label: Text(
                               choosing
                                   ? 'Membaca foto…'
-                                  : selectedPhoto != null
+                                  : hasOld || selectedPhoto != null
                                   ? 'Ganti foto'
                                   : 'Pilih foto dari galeri',
                             ),
                           ),
-                          if (selectedPhoto != null)
+                          if (selectedPhoto != null || hasOld)
                             TextButton(
                               onPressed: () => setState(() {
                                 selectedPhoto = null;
+                                removePhoto = true;
                               }),
                               child: const Text('Hapus foto'),
                             ),
@@ -375,14 +402,15 @@ class _ReportEditorState extends State<ReportEditor> {
                             lines: 4,
                             hint: 'Ceritakan kondisi sampah di lokasi.',
                           ),
-                          Container(
-                            margin: const EdgeInsets.symmetric(vertical: 12),
-                            padding: const EdgeInsets.all(12),
-                            color: const Color(0xffd5fae8),
-                            child: const Text(
-                              '✧  +10 Eco-Points per laporan baru',
+                          if (!editing)
+                            Container(
+                              margin: const EdgeInsets.symmetric(vertical: 12),
+                              padding: const EdgeInsets.all(12),
+                              color: const Color(0xffd5fae8),
+                              child: const Text(
+                                '✧  +10 Eco-Points per laporan baru',
+                              ),
                             ),
-                          ),
                           if (error != null)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8),
