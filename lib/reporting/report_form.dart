@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../widgets/bottom_navigation.dart';
 import 'report_api.dart';
 import 'report_map.dart';
+import 'report_photo.dart';
 
 const reportGreen = Color(0xff006c49);
 const reportSurface = Color(0xfff7f9f8);
@@ -61,7 +65,8 @@ class _ReportEditorState extends State<ReportEditor> {
       description = TextEditingController();
   final lat = TextEditingController(), lon = TextEditingController();
   double? pinLat, pinLon;
-  bool busy = false, leaving = false;
+  Uint8List? selectedPhoto;
+  bool busy = false, choosing = false, leaving = false;
   bool conflict = false;
   late String submissionId;
   String? error;
@@ -113,6 +118,31 @@ class _ReportEditorState extends State<ReportEditor> {
     }
   }
 
+  Future<void> selectPhoto() async {
+    setState(() {
+      choosing = true;
+      error = null;
+    });
+    try {
+      final photo = await pickReportPhoto();
+      if (mounted && photo != null) {
+        setState(() {
+          selectedPhoto = photo;
+        });
+      }
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => error = e.message ?? 'Gagal membaca foto.');
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error = 'Foto tidak dapat dibuka. Pilih gambar lain dari galeri Android atau iOS.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => choosing = false);
+    }
+  }
+
   Future<void> preview() async {
     if (!form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -133,6 +163,8 @@ class _ReportEditorState extends State<ReportEditor> {
               if (note.text.trim().isNotEmpty) Text(note.text.trim()),
               const SizedBox(height: 12),
               Text(description.text.trim()),
+              if (selectedPhoto != null)
+                Image.memory(selectedPhoto!, height: 120),
             ],
           ),
         ),
@@ -161,6 +193,7 @@ class _ReportEditorState extends State<ReportEditor> {
         'latitude': double.parse(lat.text).toStringAsFixed(6),
         'longitude': double.parse(lon.text).toStringAsFixed(6),
         'submission_id': submissionId,
+        if (selectedPhoto != null) 'photo': base64Encode(selectedPhoto!),
       });
       if (mounted) {
         leaving = true;
@@ -211,7 +244,7 @@ class _ReportEditorState extends State<ReportEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final locked = busy;
+    final locked = busy || choosing;
     return PopScope(
       canPop: !busy || leaving,
       child: Scaffold(
@@ -303,6 +336,37 @@ class _ReportEditorState extends State<ReportEditor> {
                             200,
                             optional: true,
                           ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Unggah Foto Bukti Sampah',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (selectedPhoto != null)
+                            Image.memory(
+                              selectedPhoto!,
+                              height: 140,
+                              fit: BoxFit.contain,
+                            ),
+                          OutlinedButton.icon(
+                            onPressed: selectPhoto,
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                            ),
+                            label: Text(
+                              choosing
+                                  ? 'Membaca foto…'
+                                  : selectedPhoto != null
+                                  ? 'Ganti foto'
+                                  : 'Pilih foto dari galeri',
+                            ),
+                          ),
+                          if (selectedPhoto != null)
+                            TextButton(
+                              onPressed: () => setState(() {
+                                selectedPhoto = null;
+                              }),
+                              child: const Text('Hapus foto'),
+                            ),
                           const SizedBox(height: 18),
                           textField(
                             'Deskripsi Tambahan *',

@@ -119,6 +119,43 @@ class _ReportWastePageState extends State<ReportWastePage> {
     }
   }
 
+  Future<void> viewPhoto(WasteReport item) async {
+    final photo = api.photo(item.id);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(item.title),
+        content: FutureBuilder(
+          future: photo,
+          builder: (context, snap) {
+            if (snap.hasError) return Text(snap.error.toString());
+            if (!snap.hasData) {
+              return const SizedBox(
+                height: 56,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return InteractiveViewer(
+              child: Image.memory(snap.requireData, fit: BoxFit.contain),
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && !api.signedIn) {
+      setState(() {
+        rows = null;
+        page = 0;
+      });
+    }
+  }
+
   Widget card(WasteReport item) => Card(
     color: Colors.white,
     child: Padding(
@@ -138,6 +175,16 @@ class _ReportWastePageState extends State<ReportWastePage> {
           Text(item.description),
           if (item.note.isNotEmpty) Text(item.note),
           Text('${item.latitude}, ${item.longitude}'),
+          Wrap(
+            spacing: 4,
+            children: [
+              if (item.hasPhoto && (item.mine))
+                TextButton(
+                  onPressed: () => viewPhoto(item),
+                  child: const Text('Lihat foto'),
+                ),
+            ],
+          ),
         ],
       ),
     ),

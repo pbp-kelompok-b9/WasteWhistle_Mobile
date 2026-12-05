@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+import 'package:wastewhistle_mobile/reporting/report_photo.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -82,4 +85,21 @@ void main() {
     },
   );
 
+  testWidgets('Galeri dapat dibatalkan dan foto terpilih siap dikirim', (
+    tester,
+  ) async {
+    const gallery = MethodChannel('wastewhistle/reporting/photo');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(gallery, null));
+    messenger.setMockMethodCallHandler(gallery, (call) async => null);
+    expect(await pickReportPhoto(), isNull);
+    final input = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAANElEQVR4nGPUWBDFQEvARFPTGUYtIAKMxgFBMBpEBMFoEBEEo0FEEIwGEUEwGkQEAc2DCAAutwFS4XZ3AQAAAABJRU5ErkJggg==',
+    );
+    messenger.setMockMethodCallHandler(gallery, (call) async => input);
+    final photo = await tester.runAsync(pickReportPhoto);
+    expect(photo, isNotNull);
+    expect(photo!.take(4), [137, 80, 78, 71]);
+    expect(photo.length, lessThanOrEqualTo(1536 * 1024));
+  });
 }

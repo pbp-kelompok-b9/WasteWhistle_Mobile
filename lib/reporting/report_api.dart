@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -26,13 +27,15 @@ class WasteReport {
       latitude = double.parse(data['latitude'].toString()),
       longitude = double.parse(data['longitude'].toString()),
       created = DateTime.parse(data['created_at'] as String),
-      resolved = data['is_resolved'] == true;
+      resolved = data['is_resolved'] == true,
+      mine = data['is_mine'] == true,
+      hasPhoto = data['has_photo'] == true;
 
   final int id;
   final String title, description, note;
   final double latitude, longitude;
   final DateTime created;
-  final bool resolved;
+  final bool resolved, mine, hasPhoto;
 
   String get dateLabel {
     final date = created.toUtc().add(const Duration(hours: 7));
@@ -164,4 +167,7 @@ class ReportApi {
   Future<void> save(Map<String, dynamic> data) async {
     await _request('POST', 'reports/', data);
   }
+
+  Future<Uint8List> photo(int id) async =>
+      (await _request('GET', 'reports/$id/photo/')).bodyBytes;
 }
