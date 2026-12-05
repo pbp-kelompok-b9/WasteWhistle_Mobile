@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
@@ -38,6 +39,15 @@ class WasteReport {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(date.day)}/${two(date.month)}/${date.year} · ${two(date.hour)}:${two(date.minute)} WIB';
   }
+}
+
+String newSubmissionId() {
+  final random = Random.secure();
+  final bytes = List.generate(16, (_) => random.nextInt(256));
+  bytes[6] = 64 | (bytes[6] & 15);
+  bytes[8] = 128 | (bytes[8] & 63);
+  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
 class ReportApi {
@@ -149,5 +159,9 @@ class ReportApi {
     return rows
         .map((row) => WasteReport.fromJson(row as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<void> save(Map<String, dynamic> data) async {
+    await _request('POST', 'reports/', data);
   }
 }

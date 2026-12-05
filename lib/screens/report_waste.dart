@@ -93,6 +93,32 @@ class _ReportWastePageState extends State<ReportWastePage> {
     }
   }
 
+  Future<void> editor() async {
+    final result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => ReportEditor(api: api, tabIndex: widget.tabIndex),
+      ),
+    );
+    if (!mounted) return;
+    if (result is int) {
+      Navigator.pop(context, result);
+      return;
+    }
+    if (!api.signedIn) {
+      setState(() {
+        rows = null;
+        page = 0;
+      });
+      return;
+    }
+    if (result == true) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Laporan berhasil dikirim.')));
+      page = 0;
+      await load();
+    }
+  }
+
   Widget card(WasteReport item) => Card(
     color: Colors.white,
     child: Padding(
@@ -218,6 +244,16 @@ class _ReportWastePageState extends State<ReportWastePage> {
                 else ...[
                   Row(
                     children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: reportGreen,
+                          ),
+                          onPressed: busy ? null : () => editor(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Tambah laporan'),
+                        ),
+                      ),
                       IconButton(
                         tooltip: 'Muat ulang',
                         onPressed: busy ? null : load,
