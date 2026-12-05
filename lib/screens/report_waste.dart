@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -16,8 +18,17 @@ class ReportWastePage extends StatefulWidget {
 class _ReportWastePageState extends State<ReportWastePage> {
   late final ReportApi api = widget.api ?? ReportApi.shared;
   final username = TextEditingController(), password = TextEditingController();
+  List<WasteReport>? rows;
   String? error;
   bool busy = false;
+  int page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (api.signedIn) load();
+  }
+
   @override
   void dispose() {
     username.dispose();
@@ -31,7 +42,31 @@ class _ReportWastePageState extends State<ReportWastePage> {
       error = e is ReportError
           ? e.message
           : 'Respons server tidak dapat dibaca.';
+      if (!api.signedIn) {
+        rows = null;
+        page = 0;
+      }
     });
+  }
+
+  Future<void> load() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final items = await api.reports();
+      if (mounted) {
+        setState(() {
+          rows = items;
+          page = math.min(page, math.max(0, (items.length - 1) ~/ 10));
+        });
+      }
+    } catch (e) {
+      failure(e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> login() async {
@@ -50,6 +85,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
       await api.login(username.text.trim(), password.text);
       if (!mounted) return;
       password.clear();
+      await load();
     } catch (e) {
       failure(e);
     } finally {
@@ -57,8 +93,33 @@ class _ReportWastePageState extends State<ReportWastePage> {
     }
   }
 
+  Widget card(WasteReport item) => Card(
+    color: Colors.white,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.resolved ? 'Selesai' : 'Belum selesai',
+            style: TextStyle(
+              color: item.resolved ? reportGreen : Colors.deepOrange,
+            ),
+          ),
+          Text(item.title, style: Theme.of(context).textTheme.titleMedium),
+          Text(item.dateLabel),
+          const SizedBox(height: 8),
+          Text(item.description),
+          if (item.note.isNotEmpty) Text(item.note),
+          Text('${item.latitude}, ${item.longitude}'),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final items = rows ?? [];
     return Scaffold(
       backgroundColor: reportSurface,
       appBar: AppBar(
@@ -86,6 +147,8 @@ class _ReportWastePageState extends State<ReportWastePage> {
                   ? null
                   : () => setState(() {
                       api.signOut();
+                      rows = null;
+                      page = 0;
                       error = null;
                       username.clear();
                     }),
@@ -153,7 +216,51 @@ class _ReportWastePageState extends State<ReportWastePage> {
                     ),
                   )
                 else ...[
-                  const Text('Berhasil masuk ke Reporting.'),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Muat ulang',
+                        onPressed: busy ? null : load,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                  ),
+                  if (rows != null && items.isEmpty && !busy)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Text('Belum ada laporan.'),
+                    ),
+                  AbsorbPointer(
+                    absorbing: busy,
+                    child: Column(
+                      children: items
+                          .skip(page * 10)
+                          .take(10)
+                          .map(card)
+                          .toList(),
+                    ),
+                  ),
+                  if (items.length > 10)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'Halaman sebelumnya',
+                          onPressed: !busy && page > 0
+                              ? () => setState(() => page--)
+                              : null,
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Text('${page + 1} / ${(items.length + 9) ~/ 10}'),
+                        IconButton(
+                          tooltip: 'Halaman berikutnya',
+                          onPressed: !busy && (page + 1) * 10 < items.length
+                              ? () => setState(() => page++)
+                              : null,
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
+                    ),
                 ],
               ],
             ),

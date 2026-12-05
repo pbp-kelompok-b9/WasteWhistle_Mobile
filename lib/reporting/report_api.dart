@@ -16,6 +16,30 @@ class ReportError implements Exception {
   String toString() => message;
 }
 
+class WasteReport {
+  WasteReport.fromJson(Map<String, dynamic> data)
+    : id = data['id'] as int,
+      title = data['title'] as String,
+      description = data['description'] as String,
+      note = data['location_note'] as String? ?? '',
+      latitude = double.parse(data['latitude'].toString()),
+      longitude = double.parse(data['longitude'].toString()),
+      created = DateTime.parse(data['created_at'] as String),
+      resolved = data['is_resolved'] == true;
+
+  final int id;
+  final String title, description, note;
+  final double latitude, longitude;
+  final DateTime created;
+  final bool resolved;
+
+  String get dateLabel {
+    final date = created.toUtc().add(const Duration(hours: 7));
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(date.day)}/${two(date.month)}/${date.year} · ${two(date.hour)}:${two(date.minute)} WIB';
+  }
+}
+
 class ReportApi {
   ReportApi({http.Client? client, String server = reportingServer})
     : _client = client ?? http.Client(),
@@ -118,5 +142,12 @@ class ReportApi {
     }
     _token = data['token'] as String;
     canModerate = data['can_moderate'] == true;
+  }
+
+  Future<List<WasteReport>> reports() async {
+    final rows = _json(await _request('GET', 'reports/')) as List;
+    return rows
+        .map((row) => WasteReport.fromJson(row as Map<String, dynamic>))
+        .toList();
   }
 }
