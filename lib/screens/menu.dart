@@ -188,9 +188,22 @@ class _HomeContentState extends State<HomeContent> {
   List<_IncidentReport> _recentReports = [];
   List<_CommunityComment> _comments = [];
 
-  String _selectedMapFilter = 'Semua';
+  // Independent layer toggle states (matching web version)
+  bool _showUnresolved = true;
+  bool _showResolved = true;
+  bool _showWasteBanks = true;
+
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _commentController = TextEditingController();
+
+  String get _activeLayersLabel {
+    final active = <String>[
+      if (_showUnresolved) 'Belum Selesai',
+      if (_showResolved) 'Selesai',
+      if (_showWasteBanks) 'Bank Sampah',
+    ];
+    return active.isEmpty ? 'Tidak ada filter aktif' : active.join(', ');
+  }
 
   @override
   void initState() {
@@ -465,31 +478,32 @@ class _HomeContentState extends State<HomeContent> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: const Color(0xFFEAEAEA)),
-              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2EDE6)),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.search_rounded,
                   size: 18,
-                  color: Color(0xFF6C7A71),
+                  color: Color(0xFF8CA096),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: _searchController,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: const Color(0xFF131B2E),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      color: const Color(0xFF101F19),
                     ),
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,
-                      hintText: 'Cari laporan atau patokan jalan...',
-                      hintStyle: GoogleFonts.inter(
-                        fontSize: 14,
-                        color: const Color(0xFF6C7A71),
+                      hintText:
+                          'Cari laporan berdasarkan judul atau patokan lokasi…',
+                      hintStyle: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        color: const Color(0xFF8CA096),
                       ),
                     ),
                   ),
@@ -497,57 +511,51 @@ class _HomeContentState extends State<HomeContent> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          // Filter Chips Row
-          SizedBox(
-            height: 36,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  Text(
-                    'FILTER',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 10,
-                      letterSpacing: 1.4,
-                      color: const Color(0xFF6C7A71),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(
-                    label: 'Perlu Tindakan',
-                    bgColor: const Color(0xFFFFDAD6),
-                    dotColor: const Color(0xFFBA1A1A),
-                    textColor: const Color(0xFF93000A),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(
-                    label: 'Selesai',
-                    bgColor: const Color(0xFF97F5CC),
-                    dotColor: const Color(0xFF006C4E),
-                    textColor: const Color(0xFF00513A),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(
-                    label: 'Bank Sampah',
-                    bgColor: const Color(0xFFDAE2FD),
-                    dotColor: const Color(0xFF006C49),
-                    textColor: const Color(0xFF131B2E),
-                  ),
-                ],
+          // Filter Chips Row (Web version: FILTER + 3 independent toggle chips)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'FILTER',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 10,
+                  letterSpacing: 1.4,
+                  color: const Color(0xFF8CA096),
+                ),
               ),
-            ),
+              _buildFilterChip(
+                label: 'Belum Selesai',
+                dotColor: const Color(0xFFDC2626),
+                isSelected: _showUnresolved,
+                onTap: () => setState(() => _showUnresolved = !_showUnresolved),
+              ),
+              _buildFilterChip(
+                label: 'Selesai',
+                dotColor: const Color(0xFF16A34A),
+                isSelected: _showResolved,
+                onTap: () => setState(() => _showResolved = !_showResolved),
+              ),
+              _buildFilterChip(
+                label: 'Bank Sampah',
+                dotColor: const Color(0xFF2563EB),
+                isSelected: _showWasteBanks,
+                onTap: () => setState(() => _showWasteBanks = !_showWasteBanks),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
           // Map Placeholder Container
           Container(
             height: 260,
             decoration: BoxDecoration(
               color: const Color(0xFFEAEDFF),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: const Color(0xFFD5DCFA),
                 width: 1,
@@ -557,107 +565,125 @@ class _HomeContentState extends State<HomeContent> {
               children: [
                 // Center Placeholder Info
                 Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x14000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x14000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.map_outlined,
+                            size: 26,
+                            color: Color(0xFF15382B),
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.map_outlined,
-                          size: 26,
-                          color: Color(0xFF006C49),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Peta Interaktif (Placeholder)',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: const Color(0xFF101F19),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Peta Interaktif (Placeholder)',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          color: const Color(0xFF131B2E),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Layer aktif: $_activeLayersLabel',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: const Color(0xFF416656),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Filter aktif: $_selectedMapFilter',
-                        style: GoogleFonts.inter(
-                          fontSize: 11,
-                          color: const Color(0xFF416656),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
 
-                // Left Map Controls (+, -, Lokasi Saya)
+                // Left Map Controls (+, -, ...)
                 Positioned(
-                  left: 10,
-                  top: 10,
-                  child: Column(
-                    children: [
-                      _buildMapControlButton(Icons.add_rounded, () {}),
-                      const SizedBox(height: 6),
-                      _buildMapControlButton(Icons.remove_rounded, () {}),
-                      const SizedBox(height: 10),
-                      _buildMapControlButton(
-                        Icons.my_location_rounded,
-                        () {},
-                        iconColor: const Color(0xFF006C49),
-                      ),
-                    ],
+                  left: 12,
+                  top: 12,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x14000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildMapControlButton(Icons.add_rounded, () {}),
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: Color(0xFFF0F4F2),
+                        ),
+                        _buildMapControlButton(Icons.remove_rounded, () {}),
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: Color(0xFFF0F4F2),
+                        ),
+                        _buildMapControlButton(Icons.more_horiz_rounded, () {}),
+                      ],
+                    ),
                   ),
                 ),
 
-                // Bottom Action Pill Button
+                // Bottom-Center "Laporkan Titik Sampah" Pill Button (Web .btn-dark)
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 12,
+                  bottom: 14,
                   child: Center(
                     child: Material(
-                      color: const Color(0xFF1B3F31),
+                      color: const Color(0xFF15382B),
                       borderRadius: BorderRadius.circular(999),
                       elevation: 3,
+                      shadowColor: const Color(0x33101F19),
                       child: InkWell(
                         onTap: () {
-                          // TODO: Open full interactive map screen
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ReportWastePage(),
+                            ),
+                          );
                         },
                         borderRadius: BorderRadius.circular(999),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 10,
+                            horizontal: 22,
+                            vertical: 12,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.map_rounded,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Buka Peta Interaktif',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'Laporkan Titik Sampah',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              letterSpacing: -0.1,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -674,33 +700,25 @@ class _HomeContentState extends State<HomeContent> {
 
   Widget _buildFilterChip({
     required String label,
-    required Color bgColor,
     required Color dotColor,
-    required Color textColor,
+    required bool isSelected,
+    required VoidCallback onTap,
   }) {
-    final isSelected = _selectedMapFilter == label;
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedMapFilter = isSelected ? 'Semua' : label;
-        });
-      },
-      child: Container(
-        height: 28,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: isSelected ? const Color(0xFFDCF3E4) : Colors.white,
           borderRadius: BorderRadius.circular(999),
-          border: isSelected
-              ? Border.all(color: dotColor, width: 1.5)
-              : Border.all(color: Colors.transparent),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0D000000),
-              blurRadius: 2,
-              offset: Offset(0, 1),
-            ),
-          ],
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFFB6E7C9)
+                : const Color(0xFFE2EDE6),
+            width: 1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -713,13 +731,13 @@ class _HomeContentState extends State<HomeContent> {
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 7),
             Text(
               label,
-              style: GoogleFonts.inter(
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 11,
-                color: textColor,
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: const Color(0xFF101F19),
               ),
             ),
           ],
@@ -731,21 +749,15 @@ class _HomeContentState extends State<HomeContent> {
   Widget _buildMapControlButton(
     IconData icon,
     VoidCallback onTap, {
-    Color iconColor = const Color(0xFF131B2E),
+    Color iconColor = const Color(0xFF101F19),
   }) {
-    return Material(
-      color: Colors.white,
+    return InkWell(
+      onTap: onTap,
       borderRadius: BorderRadius.circular(8),
-      elevation: 2,
-      shadowColor: Colors.black12,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 32,
-          height: 32,
-          child: Icon(icon, size: 16, color: iconColor),
-        ),
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: Icon(icon, size: 16, color: iconColor),
       ),
     );
   }
