@@ -1,6 +1,7 @@
 import 'package:flip_card/flip_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/link.dart';
 
 import '../../models/education/daily_quiz.dart';
 import '../../models/education/decomposition_info.dart';
@@ -298,7 +299,8 @@ class _EducationPageState extends State<EducationPage> {
         child: FutureBuilder<void>(
           future: _loading,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done)
+              return const Center(child: CircularProgressIndicator());
             if (snapshot.hasError) {
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
@@ -374,7 +376,19 @@ class _EducationPageState extends State<EducationPage> {
               ),
             ),
           ] else if (quiz.status == 'completed') ...[
-            const Icon(Icons.stars_rounded, size: 42, color: Color(0xff10b981)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                quiz.total,
+                (index) => Icon(
+                  index < (quiz.score ?? 0) ? Icons.star : Icons.star_border,
+                  size: 34,
+                  color: index < (quiz.score ?? 0)
+                      ? const Color(0xff10b981)
+                      : _muted,
+                ),
+              ),
+            ),
             Text(
               'Skor: ${quiz.score ?? 0}/${quiz.total}',
               textAlign: TextAlign.center,
@@ -518,7 +532,10 @@ class _EducationPageState extends State<EducationPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Heading('Penanganan Sampah'),
+        _SectionHeader(
+          title: 'Penanganan Sampah',
+          onAdd: canManage ? () => _openForm(const WasteGuideFormPage()) : null,
+        ),
         const SizedBox(height: 10),
         TextField(
           onChanged: (value) => setState(() => _search = value.trim()),
@@ -542,15 +559,6 @@ class _EducationPageState extends State<EducationPage> {
                           _delete('waste-guides', item.id, item.name),
                     )
                   : const SizedBox.shrink(),
-            ),
-          ),
-        if (canManage)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _openForm(const WasteGuideFormPage()),
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah panduan'),
             ),
           ),
       ],
@@ -622,11 +630,18 @@ class _EducationPageState extends State<EducationPage> {
                           ),
                         ),
                         if (item.sourceUrl.isNotEmpty)
-                          Text(
-                            item.sourceUrl,
-                            style: const TextStyle(
-                              color: Color(0xffb9f2cd),
-                              fontSize: 11,
+                          Link(
+                            uri: Uri.tryParse(item.sourceUrl),
+                            target: LinkTarget.blank,
+                            builder: (context, followLink) => TextButton.icon(
+                              onPressed: followLink,
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xffb9f2cd),
+                                padding: EdgeInsets.zero,
+                                alignment: Alignment.centerLeft,
+                              ),
+                              icon: const Icon(Icons.open_in_new, size: 15),
+                              label: const Text('Lihat Detail →'),
                             ),
                           ),
                       ],
@@ -876,25 +891,44 @@ class _GuideTile extends StatelessWidget {
       ),
       childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
       children: [
-        Text(
-          guide.description,
-          style: const TextStyle(color: _muted, fontSize: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(
+                  text: 'Deskripsi: ',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(
+                  text: guide.description,
+                  style: const TextStyle(color: _muted),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.start,
+            style: const TextStyle(fontSize: 12, height: 1.4),
+          ),
         ),
         const SizedBox(height: 8),
-        Text.rich(
-          TextSpan(
-            children: [
-              const TextSpan(
-                text: 'Cara Penanganan: ',
-                style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
-              ),
-              TextSpan(
-                text: guide.handlingInstruction,
-                style: const TextStyle(color: _muted),
-              ),
-            ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(
+                  text: 'Cara Penanganan: ',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(
+                  text: guide.handlingInstruction,
+                  style: const TextStyle(color: _muted),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.start,
+            style: const TextStyle(fontSize: 12, height: 1.4),
           ),
-          style: const TextStyle(fontSize: 12, height: 1.4),
         ),
       ],
     ),
@@ -914,7 +948,7 @@ Widget _categoryBadge(String key) {
       borderRadius: BorderRadius.circular(99),
     ),
     child: Text(
-      key,
+      key.isEmpty ? key : '${key[0].toUpperCase()}${key.substring(1)}',
       style: TextStyle(
         color: foreground,
         fontSize: 9,
