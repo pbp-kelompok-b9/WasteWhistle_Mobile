@@ -56,9 +56,11 @@ class _EducationPageState extends State<EducationPage> {
     });
   }
 
-  Future<void> _refresh() async {
-    setState(() => _loading = _loadContent());
-    await _loading;
+  Future<void> _refresh() {
+    setState(() {
+    _loading = _loadContent();
+    });
+    return _loading;
   }
 
   Future<void> _openForm(Widget page) async {
@@ -108,6 +110,7 @@ class _EducationPageState extends State<EducationPage> {
             ),
           ),
         );
+        if (error.statusCode == 401) await auth.logout();
       }
     } catch (_) {
       if (mounted) {
@@ -134,7 +137,13 @@ class _EducationPageState extends State<EducationPage> {
       if (quiz.status == 'not_started') {
         quiz = await api.startTodayQuiz(token: token);
       }
-      if (mounted) setState(() => _quiz = quiz);
+      final idx = quiz.questions.indexWhere((q) => !quiz.answeredIds.contains(q.id));
+      if (mounted) {
+        setState(() {
+          _quiz = quiz;
+          _quizIndex = idx == -1 ? quiz.questions.length - 1 : idx;
+        });
+      }
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -159,7 +168,9 @@ class _EducationPageState extends State<EducationPage> {
   Future<void> _answer(String category) async {
     final quiz = _quiz;
     final api = context.read<ApiClient>();
-    final token = context.read<AuthState>().token;
+    final auth = context.read<AuthState>();
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    final token = auth.token;
     if (quiz == null || token == null || _answering) return;
     setState(() => _answering = true);
     try {
@@ -186,6 +197,7 @@ class _EducationPageState extends State<EducationPage> {
             content: Text('Jawaban gagal dikirim (${error.statusCode}).'),
           ),
         );
+        if (error.statusCode == 401) await auth.logout();
       }
     } catch (_) {
       if (mounted) {
@@ -201,7 +213,9 @@ class _EducationPageState extends State<EducationPage> {
   Future<void> _nextQuizQuestion() async {
     final quiz = _quiz;
     final api = context.read<ApiClient>();
-    final token = context.read<AuthState>().token;
+    final auth = context.read<AuthState>();
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    final token = auth.token;
     if (quiz == null || token == null) return;
     if (_quizIndex + 1 < quiz.questions.length) {
       setState(() {
@@ -221,6 +235,7 @@ class _EducationPageState extends State<EducationPage> {
             content: Text('Hasil kuis gagal disimpan (${error.statusCode}).'),
           ),
         );
+        if (error.statusCode == 401) await auth.logout();
       }
     }
   }

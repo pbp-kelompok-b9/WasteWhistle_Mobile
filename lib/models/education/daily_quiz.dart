@@ -16,11 +16,13 @@ class DailyQuiz {
     this.total = 0,
     this.score,
     this.questions = const [],
+    this.answeredIds = const {}
   });
   final String status;
   final int total;
   final int? score;
   final List<DailyQuizQuestion> questions;
+  final Set<String> answeredIds;
 
   factory DailyQuiz.fromJson(Map<String, dynamic> json) => DailyQuiz(
     status: json['status'] as String? ?? 'not_started',
@@ -35,5 +37,6 @@ class DailyQuiz {
     questions: (json['questions'] as List<dynamic>? ?? const [])
         .map((item) => DailyQuizQuestion.fromJson(item as Map<String, dynamic>))
         .toList(),
+    answeredIds: ((json['answers'] as Map<String, dynamic>?) ?? const {}).keys.toSet(),
   );
 }

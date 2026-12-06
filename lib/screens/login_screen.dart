@@ -50,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           const Text(
-            'Masuk untuk mengelola konten edukasi.',
+            'Masuk',
             style: TextStyle(fontSize: 15),
           ),
           const SizedBox(height: 20),
