@@ -7,12 +7,21 @@ class AuthState extends ChangeNotifier {
 
   final ApiClient _apiClient;
   String? _token;
+  bool _isStaff = false;
 
   String? get token => _token;
   bool get isLoggedIn => _token != null;
+  bool get isStaff => isLoggedIn && _isStaff;
 
   Future<void> login(String username, String password) async {
-    _token = await _apiClient.obtainToken(username, password);
+    final token = await _apiClient.obtainToken(username, password);
+    _token = token;
+    try {
+      _isStaff = await _apiClient.getCurrentUserIsStaff(token: token);
+    } catch (_) {
+      // Fail closed: a missing role response must never enable staff controls.
+      _isStaff = false;
+    }
     notifyListeners();
   }
 
@@ -25,6 +34,7 @@ class AuthState extends ChangeNotifier {
       // Always clear local authentication even if the server token has expired.
     } finally {
       _token = null;
+      _isStaff = false;
       notifyListeners();
     }
   }

@@ -58,12 +58,13 @@ class _EducationPageState extends State<EducationPage> {
 
   Future<void> _refresh() {
     setState(() {
-    _loading = _loadContent();
+      _loading = _loadContent();
     });
     return _loading;
   }
 
   Future<void> _openForm(Widget page) async {
+    if (!await ensureStaff(context) || !mounted) return;
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => page),
@@ -75,7 +76,7 @@ class _EducationPageState extends State<EducationPage> {
     if (id == null) return;
     final auth = context.read<AuthState>();
     final api = context.read<ApiClient>();
-    if (!await ensureLoggedIn(context) || !mounted) return;
+    if (!await ensureStaff(context) || !mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -137,7 +138,9 @@ class _EducationPageState extends State<EducationPage> {
       if (quiz.status == 'not_started') {
         quiz = await api.startTodayQuiz(token: token);
       }
-      final idx = quiz.questions.indexWhere((q) => !quiz.answeredIds.contains(q.id));
+      final idx = quiz.questions.indexWhere(
+        (q) => !quiz.answeredIds.contains(q.id),
+      );
       if (mounted) {
         setState(() {
           _quiz = quiz;
@@ -242,6 +245,7 @@ class _EducationPageState extends State<EducationPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canManage = context.watch<AuthState>().isStaff;
     final filteredGuides = _guides
         .where(
           (item) => item.name.toLowerCase().contains(_search.toLowerCase()),
@@ -283,11 +287,11 @@ class _EducationPageState extends State<EducationPage> {
                         const SizedBox(height: 16),
                         _quizSection(),
                         const SizedBox(height: 16),
-                        _decompositionSection(),
+                        _decompositionSection(canManage),
                         const SizedBox(height: 16),
-                        _guideSection(filteredGuides),
+                        _guideSection(filteredGuides, canManage),
                         const SizedBox(height: 16),
-                        _mythSection(),
+                        _mythSection(canManage),
                       ],
                     ),
                   ),
@@ -393,13 +397,15 @@ class _EducationPageState extends State<EducationPage> {
     );
   }
 
-  Widget _decompositionSection() => _Card(
+  Widget _decompositionSection(bool canManage) => _Card(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionHeader(
           title: 'Lama Penguraian',
-          onAdd: () => _openForm(const DecompositionFormPage()),
+          onAdd: canManage
+              ? () => _openForm(const DecompositionFormPage())
+              : null,
         ),
         if (_decomposition.isEmpty)
           const _EmptyText()
@@ -442,14 +448,16 @@ class _EducationPageState extends State<EducationPage> {
                       ),
                     ),
                   ),
-                  _itemActions(
-                    onEdit: () => _openForm(DecompositionFormPage(info: item)),
-                    onDelete: () => _delete(
-                      'decomposition-infos',
-                      item.id,
-                      item.materialName,
+                  if (canManage)
+                    _itemActions(
+                      onEdit: () =>
+                          _openForm(DecompositionFormPage(info: item)),
+                      onDelete: () => _delete(
+                        'decomposition-infos',
+                        item.id,
+                        item.materialName,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -458,7 +466,7 @@ class _EducationPageState extends State<EducationPage> {
     ),
   );
 
-  Widget _guideSection(List<WasteGuide> guides) => _Card(
+  Widget _guideSection(List<WasteGuide> guides, bool canManage) => _Card(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -479,30 +487,34 @@ class _EducationPageState extends State<EducationPage> {
           ...guides.map(
             (item) => _GuideTile(
               guide: item,
-              actions: _itemActions(
-                onEdit: () => _openForm(WasteGuideFormPage(guide: item)),
-                onDelete: () => _delete('waste-guides', item.id, item.name),
-              ),
+              actions: canManage
+                  ? _itemActions(
+                      onEdit: () => _openForm(WasteGuideFormPage(guide: item)),
+                      onDelete: () =>
+                          _delete('waste-guides', item.id, item.name),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => _openForm(const WasteGuideFormPage()),
-            icon: const Icon(Icons.add),
-            label: const Text('Tambah panduan'),
+        if (canManage)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _openForm(const WasteGuideFormPage()),
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah panduan'),
+            ),
           ),
-        ),
       ],
     ),
   );
 
-  Widget _mythSection() => Column(
+  Widget _mythSection(bool canManage) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _SectionHeader(
         title: 'Flip Card: Mitos atau Fakta?',
-        onAdd: () => _openForm(const MythOrFactFormPage()),
+        onAdd: canManage ? () => _openForm(const MythOrFactFormPage()) : null,
       ),
       if (_myths.isEmpty)
         const _EmptyText()
@@ -512,14 +524,15 @@ class _EducationPageState extends State<EducationPage> {
             padding: const EdgeInsets.only(bottom: 10),
             child: Column(
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: _itemActions(
-                    onEdit: () => _openForm(MythOrFactFormPage(item: item)),
-                    onDelete: () =>
-                        _delete('myths-facts', item.id, item.statement),
+                if (canManage)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _itemActions(
+                      onEdit: () => _openForm(MythOrFactFormPage(item: item)),
+                      onDelete: () =>
+                          _delete('myths-facts', item.id, item.statement),
+                    ),
                   ),
-                ),
                 FlipCard(
                   direction: FlipDirection.HORIZONTAL,
                   speed: 500,
@@ -692,16 +705,17 @@ class _Heading extends StatelessWidget {
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.title, required this.onAdd});
   final String title;
-  final VoidCallback onAdd;
+  final VoidCallback? onAdd;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(child: _Heading(title)),
-      IconButton(
-        tooltip: 'Tambah',
-        onPressed: onAdd,
-        icon: const Icon(Icons.add_circle_outline, color: _green),
-      ),
+      if (onAdd != null)
+        IconButton(
+          tooltip: 'Tambah',
+          onPressed: onAdd,
+          icon: const Icon(Icons.add_circle_outline, color: _green),
+        ),
     ],
   );
 }

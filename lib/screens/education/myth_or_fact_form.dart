@@ -38,7 +38,7 @@ class _MythOrFactFormPageState extends State<MythOrFactFormPage> {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthState>();
     final api = context.read<ApiClient>();
-    if (!await ensureLoggedIn(context) || !mounted) return;
+    if (!await ensureStaff(context) || !mounted) return;
     final token = auth.token;
     if (token == null) return;
     setState(() => _saving = true);

@@ -125,6 +125,16 @@ class ApiClient {
     return decoded['token'] as String;
   }
 
+  Future<bool> getCurrentUserIsStaff({required String token}) async {
+    final response = await _client.get(
+      _uri('$_api/auth/me/'),
+      headers: {'Accept': 'application/json', 'Authorization': 'Token $token'},
+    );
+    _ensureSuccess(response);
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return decoded['is_staff'] == true;
+  }
+
   Future<void> logout({required String token}) async {
     final response = await _client.post(
       _uri('$_api/auth/logout/'),
