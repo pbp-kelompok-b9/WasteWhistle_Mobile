@@ -23,7 +23,10 @@ class _WasteGuideFormPageState extends State<WasteGuideFormPage> {
   late final _instruction = TextEditingController(
     text: widget.guide?.handlingInstruction ?? '',
   );
-  late String _category = widget.guide?.category ?? 'organik';
+  late String _category =
+      WasteGuide.categories.containsKey(widget.guide?.category)
+          ? widget.guide!.category
+          : 'organik';
   bool _saving = false;
 
   @override

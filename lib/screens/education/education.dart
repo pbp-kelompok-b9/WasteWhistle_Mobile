@@ -33,12 +33,26 @@ class _EducationPageState extends State<EducationPage> {
   DailyQuiz? _quiz;
   int _quizIndex = 0;
   bool _answering = false;
+  bool _submittingQuiz = false;
   String? _quizFeedback;
+  String? _lastAuthToken;
 
   @override
   void initState() {
     super.initState();
     _loading = _loadContent();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = context.watch<AuthState>().token;
+    if (token != _lastAuthToken) {
+      _lastAuthToken = token;
+      _quiz = null;
+      _quizIndex = 0;
+      _quizFeedback = null;
+    }
   }
 
   Future<void> _loadContent() async {
@@ -138,13 +152,30 @@ class _EducationPageState extends State<EducationPage> {
       if (quiz.status == 'not_started') {
         quiz = await api.startTodayQuiz(token: token);
       }
-      final idx = quiz.questions.indexWhere(
-        (q) => !quiz.answeredIds.contains(q.id),
-      );
+      int nextIndex = 0;
+      String? initialFeedback;
+      if (quiz.questions.isNotEmpty) {
+        final idx = quiz.questions.indexWhere(
+          (q) => !quiz.answeredIds.contains(q.id),
+        );
+        if (idx == -1) {
+          nextIndex = quiz.questions.length - 1;
+          final lastAnswer = quiz.answers[quiz.questions[nextIndex].id];
+          if (lastAnswer != null) {
+            initialFeedback = _formatQuizFeedback(
+              lastAnswer.correct,
+              lastAnswer.correctBin,
+            );
+          }
+        } else {
+          nextIndex = idx;
+        }
+      }
       if (mounted) {
         setState(() {
           _quiz = quiz;
-          _quizIndex = idx == -1 ? quiz.questions.length - 1 : idx;
+          _quizIndex = nextIndex;
+          _quizFeedback = initialFeedback;
         });
       }
     } on ApiException catch (error) {
@@ -158,6 +189,7 @@ class _EducationPageState extends State<EducationPage> {
             ),
           ),
         );
+        if (error.statusCode == 401) await auth.logout();
       }
     } catch (_) {
       if (mounted) {
@@ -166,6 +198,11 @@ class _EducationPageState extends State<EducationPage> {
         );
       }
     }
+  }
+
+  String _formatQuizFeedback(bool correct, String correctBin) {
+    final correctLabel = WasteGuide.categories[correctBin] ?? correctBin;
+    return correct ? 'Benar!' : 'Belum tepat. Jawaban: $correctLabel.';
   }
 
   Future<void> _answer(String category) async {
@@ -184,15 +221,9 @@ class _EducationPageState extends State<EducationPage> {
         token: token,
       );
       final correct = result['correct'] == true;
-      final correctLabel =
-          WasteGuide.categories[result['correct_bin']] ??
-          result['correct_bin'].toString();
+      final correctBin = result['correct_bin']?.toString() ?? '';
       if (!mounted) return;
-      setState(
-        () => _quizFeedback = correct
-            ? 'Benar!'
-            : 'Belum tepat. Jawaban: $correctLabel.',
-      );
+      setState(() => _quizFeedback = _formatQuizFeedback(correct, correctBin));
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -219,7 +250,7 @@ class _EducationPageState extends State<EducationPage> {
     final auth = context.read<AuthState>();
     if (!await ensureLoggedIn(context) || !mounted) return;
     final token = auth.token;
-    if (quiz == null || token == null) return;
+    if (quiz == null || token == null || _submittingQuiz) return;
     if (_quizIndex + 1 < quiz.questions.length) {
       setState(() {
         _quizIndex++;
@@ -227,6 +258,7 @@ class _EducationPageState extends State<EducationPage> {
       });
       return;
     }
+    setState(() => _submittingQuiz = true);
     try {
       await api.submitTodayQuiz(token: token);
       final completed = await api.getTodayQuiz(token: token);
@@ -240,6 +272,14 @@ class _EducationPageState extends State<EducationPage> {
         );
         if (error.statusCode == 401) await auth.logout();
       }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat terhubung ke server.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submittingQuiz = false);
     }
   }
 
@@ -260,17 +300,25 @@ class _EducationPageState extends State<EducationPage> {
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Konten edukasi tidak dapat dimuat.'),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _refresh,
-                      child: const Text('Coba lagi'),
+              return LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: constraints.maxHeight,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Konten edukasi tidak dapat dimuat.'),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _refresh,
+                            child: const Text('Coba lagi'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               );
             }
@@ -382,7 +430,7 @@ class _EducationPageState extends State<EducationPage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton(
-                  onPressed: _nextQuizQuestion,
+                  onPressed: _submittingQuiz ? null : _nextQuizQuestion,
                   child: Text(
                     _quizIndex == quiz.questions.length - 1
                         ? 'Lihat hasil'
@@ -428,7 +476,7 @@ class _EducationPageState extends State<EducationPage> {
                       borderRadius: BorderRadius.circular(99),
                       child: LinearProgressIndicator(
                         minHeight: 12,
-                        value: item.barPercent / 100,
+                        value: item.barPercent.clamp(0, 100) / 100,
                         backgroundColor: const Color(0xffe2ede6),
                         valueColor: AlwaysStoppedAnimation(
                           _barColor(item.barLevel),

@@ -42,7 +42,7 @@ class _DecompositionFormPageState extends State<DecompositionFormPage> {
         DecompositionInfo(
           id: widget.info?.id,
           materialName: _name.text.trim(),
-          estimatedDays: int.parse(_days.text),
+          estimatedDays: int.parse(_days.text.trim()),
         ),
         token: token,
       );
@@ -103,8 +103,13 @@ class _DecompositionFormPageState extends State<DecompositionFormPage> {
               border: OutlineInputBorder(),
             ),
             validator: (value) {
-              final number = int.tryParse(value ?? '');
-              if (number == null || number < 0) return 'Masukkan jumlah hari berupa angka 0 atau lebih.';
+              final number = int.tryParse((value ?? '').trim());
+              if (number == null || number < 0) {
+                return 'Masukkan jumlah hari berupa angka 0 atau lebih.';
+              }
+              if (number > 2147483647) {
+                return 'Nilai maksimal adalah 2.147.483.647 hari.';
+              }
               return null;
             },
           ),
