@@ -299,8 +299,7 @@ class _EducationPageState extends State<EducationPage> {
         child: FutureBuilder<void>(
           future: _loading,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done)
-              return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (snapshot.hasError) {
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
@@ -469,6 +468,7 @@ class _EducationPageState extends State<EducationPage> {
               ? () => _openForm(const DecompositionFormPage())
               : null,
         ),
+        const SizedBox(height: 16),
         if (_decomposition.isEmpty)
           const _EmptyText()
         else
@@ -536,7 +536,7 @@ class _EducationPageState extends State<EducationPage> {
           title: 'Penanganan Sampah',
           onAdd: canManage ? () => _openForm(const WasteGuideFormPage()) : null,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
         TextField(
           onChanged: (value) => setState(() => _search = value.trim()),
           decoration: InputDecoration(
@@ -572,6 +572,7 @@ class _EducationPageState extends State<EducationPage> {
         title: 'Flip Card: Mitos atau Fakta?',
         onAdd: canManage ? () => _openForm(const MythOrFactFormPage()) : null,
       ),
+      const SizedBox(height: 16),
       if (_myths.isEmpty)
         const _EmptyText()
       else
