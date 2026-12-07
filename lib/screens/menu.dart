@@ -1,17 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
-import '../services/comment_api_client.dart';
-import '../widgets/comment_section.dart';
-import '../widgets/stat_card.dart';
-import '../widgets/map_section.dart';
-
-class ApiConfig {
-  // Use 10.0.2.2 for Android emulator, localhost for iOS/web, or LAN IP for physical devices
-  static const String baseUrl = 'http://10.0.2.2:8000';
-  static String? authToken;
-}
+import '../services/auth_state.dart';
+import '../widgets/bottom_navigation.dart';
+import 'education/education.dart';
+import 'login_screen.dart';
+import 'report_waste.dart';
+import 'rewards.dart';
+import 'waste_bank.dart';
 
 class MyHomePage extends StatefulWidget {
   final String initialUsername;
@@ -48,69 +45,89 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = context.watch<AuthState>();
-    final activeUsername = authState.username ?? widget.initialUsername;
-
+    final isLoggedIn = context.watch<AuthState>().isLoggedIn;
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F7),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          'Waste Whistle',
-          style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF006C49),
-          ),
-        ),
-        actions: [
-          if (authState.isLoggedIn)
-            IconButton(
-              tooltip: 'Logout',
-              icon: const Icon(Icons.logout, color: Color(0xFF191C1B)),
-              onPressed: () => context.read<AuthState>().logout(),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: const Color(0xFF006C49),
-              child: Text(
-                _getInitials(activeUsername),
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+      // === Top bar ===
+      appBar: AppBar
+      (
+        centerTitle: false,
+        title: InkWell(
+            borderRadius: BorderRadius.circular(8), // Cleans up the splash shape corners
+            onTap: () {setState(() => _currentIndex = 0 );},
+            child: Padding
+            (
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row
+                (
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: 
+                    [
+                        SvgPicture.asset
+                        (
+                            'assets/icons/favicon.svg',
+                            height: 24,
+                            width: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          child: Text(
+                            "Waste Whistle",
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
                 ),
               ),
             ),
-          ),
+        ),
+        actions: [
+          if (isLoggedIn)
+            IconButton(
+              tooltip: 'Keluar',
+              icon: const Icon(Icons.logout),
+              onPressed: () async {
+                await context.read<AuthState>().logout();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Berhasil keluar.')),
+                );
+              },
+            )
+          else
+            IconButton(
+              tooltip: 'Masuk',
+              icon: const Icon(Icons.login),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                );
+              },
+            ),
         ],
+        backgroundColor: Theme.of(context).colorScheme.secondary,
+        foregroundColor: Colors.black,
       ),
-      body: RefreshIndicator(
-        color: const Color(0xFF006C49),
-        onRefresh: _handleRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
-            Text(
-              'Halo, $activeUsername!',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF191C1B),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Pantau laporan sampah dan titik daur ulang di sekitarmu.',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                color: const Color(0xFF5A635E),
-              ),
-            ),
-            const SizedBox(height: 16),
+      floatingActionButton: FloatingActionButton.extended
+      (
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ReportWastePage())),
+          tooltip: "Lapor Sampah",
+          icon: const Icon(Icons.campaign),
+          label: const Text("Lapor Sampah"),
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Theme.of(context).colorScheme.secondary,
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _pages,
+      ),
 
             const DashboardStatCard(),
             const SizedBox(height: 16),
