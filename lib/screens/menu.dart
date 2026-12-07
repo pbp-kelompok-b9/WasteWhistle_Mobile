@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_state.dart';
 import '../widgets/bottom_navigation.dart';
+import '../widgets/comment_section.dart';
+import '../widgets/map_section.dart';
+import '../widgets/stat_card.dart';
 import 'education/education.dart';
 import 'login_screen.dart';
 import 'report_waste.dart';
@@ -25,9 +28,10 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  int _currentIndex = 0;
+
   final GlobalKey<CommentSectionState> _commentSectionKey =
       GlobalKey<CommentSectionState>();
-
 
   Future<void> _handleRefresh() async {
     await _commentSectionKey.currentState?.refreshComments();
@@ -43,47 +47,117 @@ class _MyHomePageState extends State<MyHomePage> {
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isLoggedIn = context.watch<AuthState>().isLoggedIn;
-    return Scaffold(
-      // === Top bar ===
-      appBar: AppBar
-      (
-        centerTitle: false,
-        title: InkWell(
-            borderRadius: BorderRadius.circular(8), // Cleans up the splash shape corners
-            onTap: () {setState(() => _currentIndex = 0 );},
-            child: Padding
-            (
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Row
-                (
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: 
-                    [
-                        SvgPicture.asset
-                        (
-                            'assets/icons/favicon.svg',
-                            height: 24,
-                            width: 24,
-                        ),
-                        const SizedBox(width: 8),
-                        const Flexible(
-                          child: Text(
-                            "Waste Whistle",
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                    ],
+  Widget _buildHomeTab(String activeUsername) {
+    return RefreshIndicator(
+      color: Theme.of(context).colorScheme.primary,
+      onRefresh: _handleRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                child: Text(
+                  _getInitials(activeUsername),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Halo, $activeUsername!',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Text(
+                      'Pantau laporan sampah dan titik daur ulang di sekitarmu.',
+                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const DashboardStatCard(),
+          const SizedBox(height: 16),
+          WasteMapSection(
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Halaman peta interaktif belum terhubung.'),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          CommentSection(
+            key: _commentSectionKey,
+            username: activeUsername,
+            isStaff: widget.isStaff,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authState = context.watch<AuthState>();
+    final isLoggedIn = authState.isLoggedIn;
+    final activeUsername = authState.username ?? widget.initialUsername;
+
+    // Match the tab order to your BottomNavigation items
+    final List<Widget> pages = [
+      _buildHomeTab(activeUsername),
+      const WasteBankPage(),
+      const EducationPage(),
+      const RewardsPage(),
+    ];
+
+    return Scaffold(
+      // === Top bar ===
+      appBar: AppBar(
+        centerTitle: false,
+        title: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() => _currentIndex = 0),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SvgPicture.asset(
+                  'assets/icons/favicon.svg',
+                  height: 24,
+                  width: 24,
+                ),
+                const SizedBox(width: 8),
+                const Flexible(
+                  child: Text(
+                    'Waste Whistle',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ),
         ),
         actions: [
           if (isLoggedIn)
@@ -113,56 +187,29 @@ class _MyHomePageState extends State<MyHomePage> {
         backgroundColor: Theme.of(context).colorScheme.secondary,
         foregroundColor: Colors.black,
       ),
-      floatingActionButton: FloatingActionButton.extended
-      (
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ReportWastePage())),
-          tooltip: "Lapor Sampah",
-          icon: const Icon(Icons.campaign),
-          label: const Text("Lapor Sampah"),
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Theme.of(context).colorScheme.secondary,
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
       body: IndexedStack(
         index: _currentIndex,
-        children: _pages,
+        children: pages,
       ),
 
-            const DashboardStatCard(),
-            const SizedBox(height: 16),
-
-            WasteMapSection(
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Halaman peta interaktif belum terhubung.'),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-
-            CommentSection(
-              key: _commentSectionKey,
-              username: activeUsername,
-              isStaff: widget.isStaff,
-            ),
-          ],
-        ),
+      bottomNavigationBar: AppBottomNavigation(
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
       ),
+
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // Navigate to Lapor Sampah form
-        },
-        backgroundColor: const Color(0xFF006C49),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.campaign_outlined),
-        label: Text(
-          'Lapor Sampah',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ReportWastePage()),
         ),
+        tooltip: 'Lapor Sampah',
+        icon: const Icon(Icons.campaign),
+        label: const Text('Lapor Sampah'),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.secondary,
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }
