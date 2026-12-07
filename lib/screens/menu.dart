@@ -11,22 +11,37 @@ import 'rewards.dart';
 import 'waste_bank.dart';
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
+  final String initialUsername;
+  final bool isStaff;
+
+  const MyHomePage({
+    super.key,
+    this.initialUsername = 'Guest',
+    this.isStaff = false,
+  });
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  int _currentIndex = 0;
+  final GlobalKey<CommentSectionState> _commentSectionKey =
+      GlobalKey<CommentSectionState>();
 
-  // Urutannya harus sama dengan urutan di bottom navigation
-  final List<Widget> _pages = const [
-    HomeContent(),
-    WasteBankPage(),
-    EducationPage(),
-    RewardsPage(),
-  ];
+
+  Future<void> _handleRefresh() async {
+    await _commentSectionKey.currentState?.refreshComments();
+  }
+
+  String _getInitials(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'G';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +82,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                     ],
                 ),
+              ),
             ),
         ),
         actions: [
@@ -113,38 +129,39 @@ class _MyHomePageState extends State<MyHomePage> {
         children: _pages,
       ),
 
-      // === Bottom navigation ===
-      bottomNavigationBar: AppBottomNavigation(
-        currentIndex: _currentIndex,
-        onTap: (index) 
-        {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
+            const DashboardStatCard(),
+            const SizedBox(height: 16),
+
+            WasteMapSection(
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Halaman peta interaktif belum terhubung.'),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+
+            CommentSection(
+              key: _commentSectionKey,
+              username: activeUsername,
+              isStaff: widget.isStaff,
+            ),
+          ],
+        ),
       ),
-    );
-  }
-}
-
-// Isi homepage (tab Beranda)
-class HomeContent extends StatelessWidget {
-  const HomeContent({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.eco, size: 80, color: Theme.of(context).colorScheme.primary),
-          SizedBox(height: 16),
-          Text(
-            'Selamat datang di Waste Whistle!',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 8),
-        ],
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          // Navigate to Lapor Sampah form
+        },
+        backgroundColor: const Color(0xFF006C49),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.campaign_outlined),
+        label: Text(
+          'Lapor Sampah',
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
