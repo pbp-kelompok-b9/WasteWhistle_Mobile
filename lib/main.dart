@@ -38,7 +38,7 @@ class MyApp extends StatelessWidget {
           useMaterial3: true,
           textTheme: GoogleFonts.plusJakartaSansTextTheme(),
         ),
-        home: const MyHomePage(),,
+        home: const MyHomePage(),
       ),
     );
   }
