@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../services/auth_state.dart';
@@ -37,17 +38,20 @@ class _MyHomePageState extends State<MyHomePage> {
     await _commentSectionKey.currentState?.refreshComments();
   }
 
-  String _getInitials(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'G';
-    final parts = trimmed.split(RegExp(r'\s+'));
-    if (parts.length == 1) {
-      return parts.first[0].toUpperCase();
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour >= 4 && hour < 11) {
+      return 'Selamat Pagi';
+    } else if (hour >= 11 && hour < 15) {
+      return 'Selamat Siang';
+    } else if (hour >= 15 && hour < 18) {
+      return 'Selamat Sore';
+    } else {
+      return 'Selamat Malam';
     }
-    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
-  Widget _buildHomeTab(String activeUsername) {
+  Widget _buildHomeTab(String activeUsername, bool isStaff) {
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: _handleRefresh,
@@ -55,57 +59,44 @@ class _MyHomePageState extends State<MyHomePage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                child: Text(
-                  _getInitials(activeUsername),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: const Color(0xFFE2EDE6),
+                width: 1,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Halo, $activeUsername!',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Text(
-                      'Pantau laporan sampah dan titik daur ulang di sekitarmu.',
-                      style: TextStyle(fontSize: 12, color: Colors.black54),
-                    ),
-                  ],
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x12002115),
+                  blurRadius: 12,
+                  spreadRadius: 1,
+                  offset: Offset(0, 3),
                 ),
+              ],
+            ),
+            child: Text(
+              '${_getGreeting()}, $activeUsername!',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 25,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: const Color(0xFF101F19),
               ),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
           const DashboardStatCard(),
           const SizedBox(height: 16),
-          WasteMapSection(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Halaman peta interaktif belum terhubung.'),
-                ),
-              );
-            },
-          ),
+          WasteMapSection(isStaff: isStaff),
           const SizedBox(height: 20),
           CommentSection(
             key: _commentSectionKey,
             username: activeUsername,
-            isStaff: widget.isStaff,
+            isStaff: isStaff,
           ),
         ],
       ),
@@ -117,17 +108,16 @@ class _MyHomePageState extends State<MyHomePage> {
     final authState = context.watch<AuthState>();
     final isLoggedIn = authState.isLoggedIn;
     final activeUsername = authState.username ?? widget.initialUsername;
+    final isStaff = authState.isStaff || widget.isStaff;
 
-    // Match the tab order to your BottomNavigation items
     final List<Widget> pages = [
-      _buildHomeTab(activeUsername),
+      _buildHomeTab(activeUsername, isStaff),
       const WasteBankPage(),
       const EducationPage(),
       const RewardsPage(),
     ];
 
     return Scaffold(
-      // === Top bar ===
       appBar: AppBar(
         centerTitle: false,
         title: InkWell(
@@ -187,17 +177,14 @@ class _MyHomePageState extends State<MyHomePage> {
         backgroundColor: Theme.of(context).colorScheme.secondary,
         foregroundColor: Colors.black,
       ),
-
       body: IndexedStack(
         index: _currentIndex,
         children: pages,
       ),
-
       bottomNavigationBar: AppBottomNavigation(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
       ),
-
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(
           context,
