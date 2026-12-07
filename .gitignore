@@ -49,3 +49,6 @@ app.*.map.json
 
 # Android build
 /android/build/
+
+# Generated json_serializable files
+*.g.dart

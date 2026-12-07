@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/menu.dart';
 
-const _green = Color(0x006C49);
-const _background = Color(0xFAF8FF);
-const _ink = Color(0xff18232c);
+const _green = Color(0x00006C49);
+const _background = Color(0xFFFAF8FF);
+const _ink = Color(0xFF18232c);
 
 void main() => runApp(const MyApp());
 

@@ -6,7 +6,7 @@ import '../widgets/bottom_navigation.dart';
 import 'education.dart';
 import 'report_waste.dart';
 import 'rewards.dart';
-import 'waste_bank.dart';
+import 'waste_bank_screen.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
