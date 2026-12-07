@@ -7,7 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/comment_api_client.dart';
 import '../widgets/bottom_navigation.dart';
+import '../widgets/comment_section.dart';
 import 'education.dart';
 import 'report_waste.dart';
 import 'rewards.dart';
@@ -15,25 +17,18 @@ import 'waste_bank.dart';
 
 /// Konfigurasi endpoint API sesuai project-level `urls.py` & app `api_urls.py`.
 class ApiConfig {
-  // Android Emulator: 'http://10.0.2.2:8000'
-  // iOS Simulator / Desktop / Web: 'http://127.0.0.1:8000'
-  // Production: 'https://domain-anda.com'
   static const String baseUrl = 'http://10.0.2.2:8000';
 
-  // Prefix dari WasteWhistle/urls.py
   static const String reportsMyEndpoint = '/api/v1/reports/';
   static const String reportsMapEndpoint = '/api/v1/reports/map/';
-  static const String commentsEndpoint = '/comment-api/v1/comments/';
   static const String rewardsMeEndpoint = '/reward-api/v1/rewards/me/';
   static const String wasteBanksEndpoint = '/directory-api/v1/wastebanks/';
 
-  // Isi token DRF (dari POST /comment-api/v1/auth/token/ atau /directory-api/v1/auth/token/)
-  // serta cookie session/CSRF jika endpoint memakai SessionAuthentication.
   static String? authToken;
   static String? sessionCookie;
   static String? csrfToken;
 
-  static Map<String,String> get headers => {
+  static Map<String, String> get headers => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         if (authToken != null && authToken!.isNotEmpty)
@@ -86,17 +81,6 @@ class _MyHomePageState extends State<MyHomePage> {
           key: _homeKey,
           username: _username,
           isStaff: _isStaff,
-          onUserProfileDetected: (detectedName, detectedStaff) {
-            if (!mounted) return;
-            setState(() {
-              if (detectedName != null && detectedName.isNotEmpty) {
-                _username = detectedName;
-              }
-              if (detectedStaff != null) {
-                _isStaff = detectedStaff;
-              }
-            });
-          },
         );
       case 1:
         return const WasteBankPage();
@@ -125,7 +109,6 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8FF),
-      // === Top bar ===
       appBar: AppBar(
         centerTitle: false,
         elevation: 0,
@@ -168,7 +151,6 @@ class _MyHomePageState extends State<MyHomePage> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () {
-                // TODO: Navigate to Profile page
               },
               child: Container(
                 width: 40,
@@ -197,7 +179,6 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ],
       ),
-
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openReportWastePage,
         tooltip: "Lapor Sampah",
@@ -207,10 +188,7 @@ class _MyHomePageState extends State<MyHomePage> {
         foregroundColor: Colors.white,
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-
       body: _buildCurrentPage(),
-
-      // === Bottom navigation ===
       bottomNavigationBar: AppBottomNavigation(
         currentIndex: _currentIndex,
         onTap: (index) {
@@ -223,17 +201,14 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
-// Isi homepage (tab Beranda)
 class HomeContent extends StatefulWidget {
   final String username;
   final bool isStaff;
-  final void Function(String? username, bool? isStaff)? onUserProfileDetected;
 
   const HomeContent({
     super.key,
     required this.username,
     this.isStaff = false,
-    this.onUserProfileDetected,
   });
 
   @override
@@ -241,7 +216,11 @@ class HomeContent extends StatefulWidget {
 }
 
 class _HomeContentState extends State<HomeContent> {
-  // Statistik Dashboard (mengikuti 4 kartu statistik pada body.html)
+  final GlobalKey<CommentSectionState> _commentSectionKey =
+      GlobalKey<CommentSectionState>();
+  final CommentApiClient _commentApiClient =
+      CommentApiClient(baseUrl: ApiConfig.baseUrl);
+
   String wasteBankCount = '0';
   String trashPointCount = '0';
   String myReportsCount = '0';
@@ -250,12 +229,9 @@ class _HomeContentState extends State<HomeContent> {
   List<_IncidentReport> _allReports = [];
   Set<String> _myReportIds = {};
   List<_WasteBankItem> _wasteBanks = [];
-  List<_CommunityComment> _comments = [];
 
   bool _isLoading = true;
-  bool _isSubmittingComment = false;
 
-  // Independent layer toggle states (matching web version)
   bool _showUnresolved = true;
   bool _showResolved = true;
   bool _showWasteBanks = true;
@@ -263,7 +239,6 @@ class _HomeContentState extends State<HomeContent> {
   String _searchQuery = '';
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _commentController = TextEditingController();
 
   static const LatLng _defaultCenter = LatLng(-6.2088, 106.8456);
 
@@ -302,8 +277,9 @@ class _HomeContentState extends State<HomeContent> {
     await Future.wait([
       _fetchReports(),
       _fetchWasteBanks(),
-      _fetchComments(),
       _fetchRewardSummary(),
+      if (_commentSectionKey.currentState != null)
+        _commentSectionKey.currentState!.refreshComments(),
     ]);
 
     if (mounted) {
@@ -312,7 +288,7 @@ class _HomeContentState extends State<HomeContent> {
   }
 
   // ===========================================================================
-  // API CALLS (DJANGO REST FRAMEWORK)
+  // API CALLS (REPORTS, WASTE BANKS, REWARDS)
   // ===========================================================================
   Future<void> _fetchReports() async {
     try {
@@ -389,34 +365,6 @@ class _HomeContentState extends State<HomeContent> {
     } catch (_) {}
   }
 
-  Future<void> _fetchComments() async {
-    try {
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.commentsEndpoint}'),
-        headers: ApiConfig.headers,
-      );
-      if (response.statusCode != 200) return;
-
-      final decoded = jsonDecode(response.body);
-      final rawList = _extractList(decoded, fallbackKey: 'comments');
-      final parsed = rawList
-          .where((item) => item is Map)
-          .map((item) => _CommunityComment.fromJson(item as Map))
-          .toList();
-
-      if (!mounted) return;
-      setState(() {
-        _comments = parsed;
-      });
-
-      // Sinkronkan username & status staff dari komentar user saat ini jika tersedia
-      if (parsed.isNotEmpty && widget.username == 'username') {
-        final first = parsed.first;
-        widget.onUserProfileDetected?.call(first.author, first.isStaff);
-      }
-    } catch (_) {}
-  }
-
   Future<void> _fetchRewardSummary() async {
     try {
       final response = await http.get(
@@ -456,7 +404,6 @@ class _HomeContentState extends State<HomeContent> {
     return 'Warga';
   }
 
-  // POST /api/v1/reports/{id}/resolve/
   Future<void> _markReportAsResolved(_IncidentReport report) async {
     final resolveUrl = Uri.parse(
       '${ApiConfig.baseUrl}${ApiConfig.reportsMyEndpoint}${report.id}/resolve/',
@@ -485,7 +432,6 @@ class _HomeContentState extends State<HomeContent> {
     }
   }
 
-  // DELETE /api/v1/reports/{id}/
   Future<void> _confirmAndDeleteReport(_IncidentReport report) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -535,157 +481,6 @@ class _HomeContentState extends State<HomeContent> {
         _showSnack('Laporan berhasil dihapus.');
       } else {
         _showSnack('Gagal menghapus laporan.');
-      }
-    } catch (_) {
-      _showSnack('Gagal terhubung ke server.');
-    }
-  }
-
-  // POST /comment-api/v1/comments/
-  Future<void> _addComment() async {
-    final text = _commentController.text.trim();
-    if (text.isEmpty || _isSubmittingComment) return;
-
-    setState(() => _isSubmittingComment = true);
-    FocusScope.of(context).unfocus();
-
-    try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.commentsEndpoint}'),
-        headers: ApiConfig.headers,
-        body: jsonEncode({'content': text}),
-      );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        _CommunityComment newComment;
-        if (response.body.isNotEmpty) {
-          final decoded = jsonDecode(response.body);
-          if (decoded is Map) {
-            newComment = _CommunityComment.fromJson(decoded);
-          } else {
-            newComment = _buildFallbackComment(text);
-          }
-        } else {
-          newComment = _buildFallbackComment(text);
-        }
-
-        if (!mounted) return;
-        setState(() {
-          _comments.insert(0, newComment);
-          _commentController.clear();
-        });
-      } else {
-        _showSnack('Gagal mengirim komentar.');
-      }
-    } catch (_) {
-      _showSnack('Gagal terhubung ke server.');
-    } finally {
-      if (mounted) {
-        setState(() => _isSubmittingComment = false);
-      }
-    }
-  }
-
-  _CommunityComment _buildFallbackComment(String text) {
-    return _CommunityComment(
-      id: DateTime.now().millisecondsSinceEpoch,
-      author: widget.username,
-      timeAgo: 'Baru saja',
-      message: text,
-      isStaff: widget.isStaff,
-      isEdited: false,
-    );
-  }
-
-  // PATCH /comment-api/v1/comments/{pk}/
-  Future<void> _editComment(_CommunityComment comment) async {
-    final editController = TextEditingController(text: comment.message);
-    final updatedText = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          'Edit Komentar',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          controller: editController,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            hintText: 'Tulis perubahan komentar…',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, editController.text.trim()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF006C49),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    editController.dispose();
-
-    if (updatedText == null ||
-        updatedText.isEmpty ||
-        updatedText == comment.message) {
-      return;
-    }
-
-    try {
-      final response = await http.patch(
-        Uri.parse(
-          '${ApiConfig.baseUrl}${ApiConfig.commentsEndpoint}${comment.id}/',
-        ),
-        headers: ApiConfig.headers,
-        body: jsonEncode({'content': updatedText}),
-      );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (!mounted) return;
-        setState(() {
-          final idx = _comments.indexWhere((c) => c.id == comment.id);
-          if (idx != -1) {
-            _comments[idx] = _comments[idx].copyWith(
-              message: updatedText,
-              isEdited: true,
-            );
-          }
-        });
-        _showSnack('Komentar diperbarui.');
-      } else {
-        _showSnack('Gagal mengedit komentar.');
-      }
-    } catch (_) {
-      _showSnack('Gagal terhubung ke server.');
-    }
-  }
-
-  // DELETE /comment-api/v1/comments/{pk}/
-  Future<void> _deleteComment(_CommunityComment comment) async {
-    try {
-      final response = await http.delete(
-        Uri.parse(
-          '${ApiConfig.baseUrl}${ApiConfig.commentsEndpoint}${comment.id}/',
-        ),
-        headers: ApiConfig.headers,
-      );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (!mounted) return;
-        setState(() {
-          _comments.removeWhere((c) => c.id == comment.id);
-        });
-        _showSnack('Komentar dihapus.');
-      } else {
-        _showSnack('Gagal menghapus komentar.');
       }
     } catch (_) {
       _showSnack('Gagal terhubung ke server.');
@@ -745,7 +540,6 @@ class _HomeContentState extends State<HomeContent> {
   @override
   void dispose() {
     _searchController.dispose();
-    _commentController.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -761,33 +555,27 @@ class _HomeContentState extends State<HomeContent> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Top Welcome Hub
             _buildWelcomeCard(),
             const SizedBox(height: 16),
-
-            // 2. 4 Stat Cards Grid (2x2)
             _buildStatsGrid(),
             const SizedBox(height: 16),
-
-            // 3. Interactive Map & Filter Section
             _buildMapSection(),
             const SizedBox(height: 16),
-
-            // 4. Laporan Terbaru (Incident Feed)
             _buildIncidentFeedSection(),
             const SizedBox(height: 16),
-
-            // 5. Diskusi Komunitas
-            _buildCommunitySection(),
+            CommentSection(
+              key: _commentSectionKey,
+              username: widget.username,
+              isStaff: widget.isStaff,
+              authToken: ApiConfig.authToken,
+              apiClient: _commentApiClient,
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ===========================================================================
-  // 1. TOP WELCOME HUB
-  // ===========================================================================
   Widget _buildWelcomeCard() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -810,9 +598,6 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
-  // ===========================================================================
-  // 2. 4 STAT CARDS GRID (2x2)
-  // ===========================================================================
   Widget _buildStatsGrid() {
     return Column(
       children: [
@@ -954,13 +739,9 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
-  // ===========================================================================
-  // 3. INTERACTIVE MAP & FILTER SECTION (FLUTTER_MAP)
-  // ===========================================================================
   List<Marker> _buildMapMarkers() {
     final markers = <Marker>[];
 
-    // 1. Report Markers (Unresolved = Red, Resolved = Green)
     for (final report in _filteredReports) {
       if (!report.hasValidCoordinates) continue;
       if (report.isResolved && !_showResolved) continue;
@@ -984,7 +765,6 @@ class _HomeContentState extends State<HomeContent> {
       );
     }
 
-    // 2. Waste Bank Markers (Blue)
     if (_showWasteBanks) {
       for (final bank in _wasteBanks) {
         if (!bank.hasValidCoordinates) continue;
@@ -1013,7 +793,6 @@ class _HomeContentState extends State<HomeContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Search Bar
           Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1062,8 +841,6 @@ class _HomeContentState extends State<HomeContent> {
             ),
           ),
           const SizedBox(height: 12),
-
-          // Filter Chips Row (Web version: FILTER + 3 independent toggle chips)
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1099,8 +876,6 @@ class _HomeContentState extends State<HomeContent> {
             ],
           ),
           const SizedBox(height: 12),
-
-          // Interactive Map Container
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: Container(
@@ -1132,7 +907,6 @@ class _HomeContentState extends State<HomeContent> {
                       MarkerLayer(markers: _buildMapMarkers()),
                     ],
                   ),
-
                   if (_isLoading)
                     const Positioned(
                       top: 12,
@@ -1146,8 +920,6 @@ class _HomeContentState extends State<HomeContent> {
                         ),
                       ),
                     ),
-
-                  // Left Map Controls (+, -, fit bounds)
                   Positioned(
                     left: 12,
                     top: 12,
@@ -1206,8 +978,6 @@ class _HomeContentState extends State<HomeContent> {
                       ),
                     ),
                   ),
-
-                  // Bottom-Center "Laporkan Titik Sampah" Pill Button (Web .btn-dark)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -1321,9 +1091,6 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
-  // ===========================================================================
-  // MAP MARKER POPUP BOTTOM SHEETS (MATCHING LEAFLET POPUPS IN HTML)
-  // ===========================================================================
   void _showReportPopupSheet(_IncidentReport report) {
     final canManage = widget.isStaff || _isOwnedReport(report);
 
@@ -1573,9 +1340,6 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
-  // ===========================================================================
-  // 4. LAPORAN TERBARU (INCIDENT FEED)
-  // ===========================================================================
   Widget _buildIncidentFeedSection() {
     final reports = _filteredReports;
 
@@ -1802,344 +1566,6 @@ class _HomeContentState extends State<HomeContent> {
     );
   }
 
-  // ===========================================================================
-  // 5. DISKUSI KOMUNITAS
-  // ===========================================================================
-  Widget _buildCommunitySection() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: wasteWhistleBoxDecoration(radius: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCF3E4),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: 18,
-                  color: Color(0xFF0C4A35),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Diskusi Komunitas',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        letterSpacing: -0.3,
-                        color: const Color(0xFF101F19),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Suarakan pendapat, saran, atau informasi seputar kebersihan lingkungan.',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: const Color(0xFF64766D),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCF3E4),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${_comments.length} Komentar',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                    color: const Color(0xFF0C4A35),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Comment Input Box ("Tulis Komentar Baru")
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FBF9),
-              border: Border.all(color: const Color(0xFFE2EDE6)),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Tulis Komentar Baru',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                    color: const Color(0xFF101F19),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2EDE6)),
-                  ),
-                  child: TextField(
-                    controller: _commentController,
-                    minLines: 2,
-                    maxLines: 3,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      color: const Color(0xFF101F19),
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      hintText:
-                          'Tulis tanggapan atau catatan lokasi kamu di sini…',
-                      hintStyle: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        color: const Color(0xFF8CA096),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Material(
-                    color: const Color(0xFF006C49),
-                    borderRadius: BorderRadius.circular(999),
-                    child: InkWell(
-                      onTap: _isSubmittingComment ? null : _addComment,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.send_rounded,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              _isSubmittingComment
-                                  ? 'Mengirim…'
-                                  : 'Kirim Komentar',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Comments List
-          if (_comments.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FBF9),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFC4E8D3),
-                  width: 1.5,
-                ),
-              ),
-              child: Center(
-                child: Text(
-                  'Belum ada komentar. Jadi yang pertama berdiskusi!',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                    color: const Color(0xFF8CA096),
-                  ),
-                ),
-              ),
-            )
-          else
-            ..._comments.map((comment) {
-              final isOwner = comment.author.toLowerCase() ==
-                  widget.username.toLowerCase();
-              final canDeleteComment = isOwner || widget.isStaff;
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FBF9),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2EDE6)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF34C486), Color(0xFF0E7A52)],
-                          ),
-                        ),
-                        child: Text(
-                          comment.initials,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 2,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  comment.author,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                    color: const Color(0xFF101F19),
-                                  ),
-                                ),
-                                if (comment.isStaff)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFE7F0FE),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      'STAFF',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 9,
-                                        letterSpacing: 0.5,
-                                        color: const Color(0xFF1D4ED8),
-                                      ),
-                                    ),
-                                  ),
-                                if (comment.timeAgo.isNotEmpty)
-                                  Text(
-                                    '· ${comment.timeAgo}',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF8CA096),
-                                    ),
-                                  ),
-                                if (comment.isEdited)
-                                  Text(
-                                    '(diedit)',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                      fontStyle: FontStyle.italic,
-                                      color: const Color(0xFF8CA096),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              comment.message,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12.5,
-                                height: 1.45,
-                                color: const Color(0xFF2A3B33),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (canDeleteComment)
-                        PopupMenuButton<String>(
-                          icon: const Icon(
-                            Icons.more_vert_rounded,
-                            size: 18,
-                            color: Color(0xFF8CA096),
-                          ),
-                          onSelected: (value) {
-                            if (value == 'edit') {
-                              _editComment(comment);
-                            } else if (value == 'delete') {
-                              _deleteComment(comment);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            if (isOwner)
-                              const PopupMenuItem(
-                                value: 'edit',
-                                child: Text('Edit Komentar'),
-                              ),
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: Text(
-                                'Hapus Komentar',
-                                style: TextStyle(color: Color(0xFFE5484D)),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-        ],
-      ),
-    );
-  }
-
   BoxDecoration wasteWhistleBoxDecoration({double radius = 20}) {
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
@@ -2160,9 +1586,6 @@ class _HomeContentState extends State<HomeContent> {
   }
 }
 
-// =============================================================================
-// CUSTOM MAP PIN WIDGETS (RED / GREEN / BLUE MARKERS SEPERTI LEAFLET DIVICON)
-// =============================================================================
 enum _MapPinType { unresolved, resolved, wasteBank }
 
 class _MapPinIcon extends StatelessWidget {
@@ -2224,9 +1647,6 @@ class _MapPinIcon extends StatelessWidget {
   }
 }
 
-// =============================================================================
-// DATA MODELS & JSON PARSERS (SESUAI DRF SERIALIZERS)
-// =============================================================================
 class _IncidentReport {
   final dynamic id;
   final String reporterUsername;
@@ -2335,52 +1755,6 @@ class _WasteBankItem {
       longitude: double.tryParse(
         (fields['longitude'] ?? json['longitude']).toString(),
       ),
-    );
-  }
-}
-
-class _CommunityComment {
-  final dynamic id;
-  final String author;
-  final String timeAgo;
-  final String message;
-  final bool isStaff;
-  final bool isEdited;
-
-  const _CommunityComment({
-    required this.id,
-    required this.author,
-    required this.timeAgo,
-    required this.message,
-    required this.isStaff,
-    required this.isEdited,
-  });
-
-  String get initials => author.isNotEmpty ? author[0].toUpperCase() : 'U';
-
-  _CommunityComment copyWith({String? message, bool? isEdited}) {
-    return _CommunityComment(
-      id: id,
-      author: author,
-      timeAgo: timeAgo,
-      message: message ?? this.message,
-      isStaff: isStaff,
-      isEdited: isEdited ?? this.isEdited,
-    );
-  }
-
-  factory _CommunityComment.fromJson(Map json) {
-    final createdRaw = json['created_at']?.toString();
-    final createdDt =
-        createdRaw != null ? DateTime.tryParse(createdRaw)?.toLocal() : null;
-
-    return _CommunityComment(
-      id: json['id'] ?? json['pk'],
-      author: (json['username'] ?? json['author'] ?? 'Pengguna').toString(),
-      timeAgo: json['time_ago']?.toString() ?? _formatRelativeTime(createdDt),
-      message: (json['content'] ?? json['message'] ?? '').toString(),
-      isStaff: json['is_staff'] == true || json['is_superuser'] == true,
-      isEdited: json['is_edited'] == true,
     );
   }
 }
