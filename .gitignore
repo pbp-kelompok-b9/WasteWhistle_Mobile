@@ -50,4 +50,4 @@ app.*.map.json
 # Android build
 /android/build/
 
-**/*.g.dart
+*.g.dart
