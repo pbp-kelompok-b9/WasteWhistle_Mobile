@@ -2,129 +2,186 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class DashboardStatCard extends StatelessWidget {
-  final int totalReports;
-  final int resolvedReports;
-  final int points;
+  final String wasteBankCount;
+  final String trashPointCount;
+  final String myReportsCount;
+  final String userPoints;
 
   const DashboardStatCard({
     super.key,
-    this.totalReports = 0,
-    this.resolvedReports = 0,
-    this.points = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF006C49), Color(0xFF00875A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF006C49).withOpacity(0.22),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Ringkasan Aktivitas',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.88),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _StatItem(
-                  label: 'Total Laporan',
-                  value: '$totalReports',
-                  icon: Icons.report_outlined,
-                ),
-              ),
-              const _VerticalDivider(),
-              Expanded(
-                child: _StatItem(
-                  label: 'Terselesaikan',
-                  value: '$resolvedReports',
-                  icon: Icons.check_circle_outline,
-                ),
-              ),
-              const _VerticalDivider(),
-              Expanded(
-                child: _StatItem(
-                  label: 'Poin',
-                  value: '$points',
-                  icon: Icons.stars_outlined,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-
-  const _StatItem({
-    required this.label,
-    required this.value,
-    required this.icon,
+    this.wasteBankCount = '0',
+    this.trashPointCount = '0',
+    this.myReportsCount = '0',
+    this.userPoints = '0',
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, color: Colors.white, size: 20),
-        const SizedBox(height: 6),
-        Text(
-          value,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _StatCardItem(
+                title: 'Total Bank Sampah',
+                value: wasteBankCount,
+                valueColor: const Color(0xFF131B2E),
+                iconBg: const Color(0xFF97F5CC),
+                iconColor: const Color(0xFF007353),
+                icon: Icons.recycling_rounded,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _StatCardItem(
+                title: 'Total Titik Sampah',
+                value: trashPointCount,
+                valueColor: const Color(0xFFBA1A1A),
+                iconBg: const Color(0xFFFFDAD6),
+                iconColor: const Color(0xFFBA1A1A),
+                icon: Icons.warning_amber_rounded,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 11,
-            color: Colors.white.withOpacity(0.85),
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _StatCardItem(
+                title: 'Laporan Saya',
+                value: myReportsCount,
+                valueColor: const Color(0xFF131B2E),
+                iconBg: const Color(0xFFC3ECD7),
+                iconColor: const Color(0xFF416656),
+                icon: Icons.assignment_turned_in_rounded,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _StatCardItem(
+                title: 'Poin Pengguna',
+                value: userPoints,
+                unitSuffix: 'pts',
+                valueColor: const Color(0xFF006C49),
+                iconBg: const Color(0xFFE2E7FF),
+                iconColor: const Color(0xFF006C49),
+                icon: Icons.workspace_premium_rounded,
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _VerticalDivider extends StatelessWidget {
-  const _VerticalDivider();
+class _StatCardItem extends StatelessWidget {
+  final String title;
+  final String value;
+  final String? unitSuffix;
+  final Color valueColor;
+  final Color iconBg;
+  final Color iconColor;
+  final IconData icon;
+
+  const _StatCardItem({
+    required this.title,
+    required this.value,
+    this.unitSuffix,
+    required this.valueColor,
+    required this.iconBg,
+    required this.iconColor,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 36,
-      width: 1,
-      color: Colors.white.withOpacity(0.24),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0x0A002115),
+          width: 0.8,
+        ),
+        color: Colors.white,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12002115),
+            blurRadius: 12,
+            spreadRadius: 1,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    letterSpacing: 0.44,
+                    color: const Color(0xFF3C4A42),
+                  ),
+                ),
+              ),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 16, color: iconColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 28,
+                      height: 1.0,
+                      letterSpacing: -0.56,
+                      color: valueColor,
+                    ),
+                  ),
+                ),
+              ),
+              if (unitSuffix != null) ...[
+                const SizedBox(width: 4),
+                Text(
+                  unitSuffix!,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    letterSpacing: 0.24,
+                    color: valueColor,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+      ),
     );
   }
 }

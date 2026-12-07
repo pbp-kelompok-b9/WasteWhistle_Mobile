@@ -7,15 +7,18 @@ class AuthState extends ChangeNotifier {
 
   final ApiClient _apiClient;
   String? _token;
+  String? _username;
   bool _isStaff = false;
 
   String? get token => _token;
+  String? get username => _username;
   bool get isLoggedIn => _token != null;
   bool get isStaff => isLoggedIn && _isStaff;
 
   Future<void> login(String username, String password) async {
     final token = await _apiClient.obtainToken(username, password);
     _token = token;
+    _username = username;
     try {
       _isStaff = await _apiClient.getCurrentUserIsStaff(token: token);
     } catch (_) {
@@ -34,6 +37,7 @@ class AuthState extends ChangeNotifier {
       // Always clear local authentication even if the server token has expired.
     } finally {
       _token = null;
+      _username = null;
       _isStaff = false;
       notifyListeners();
     }
