@@ -1,26 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../models/comment.dart';
+import '../services/auth_state.dart';
 import '../services/comment_api_client.dart';
+import 'auth_guard.dart';
 
 class CommentSection extends StatefulWidget {
   final String username;
   final bool isStaff;
-  final String? authToken;
   final CommentApiClient? apiClient;
 
   const CommentSection({
     super.key,
     required this.username,
     this.isStaff = false,
-    this.authToken,
     this.apiClient,
   });
 
   @override
-  State<CommentSection> createState() =>
-      CommentSectionState();
+  State<CommentSection> createState() => CommentSectionState();
 }
 
 class CommentSectionState extends State<CommentSection> {
@@ -34,11 +34,13 @@ class CommentSectionState extends State<CommentSection> {
   void initState() {
     super.initState();
     _client = widget.apiClient ?? CommentApiClient();
-    _commentsFuture = _client.getComments(token: widget.authToken);
+    final token = context.read<AuthState>().token;
+    _commentsFuture = _client.getComments(token: token);
   }
 
   Future<void> refreshComments() async {
-    final future = _client.getComments(token: widget.authToken);
+    final token = context.read<AuthState>().token;
+    final future = _client.getComments(token: token);
     if (mounted) {
       setState(() {
         _commentsFuture = future;
@@ -51,11 +53,15 @@ class CommentSectionState extends State<CommentSection> {
     final text = _commentController.text.trim();
     if (text.isEmpty || _isSubmitting) return;
 
+    final ok = await ensureLoggedIn(context);
+    if (!ok || !mounted) return;
+    final token = context.read<AuthState>().token!;
+
     setState(() => _isSubmitting = true);
     FocusScope.of(context).unfocus();
 
     try {
-      await _client.createComment(text, token: widget.authToken);
+      await _client.createComment(text, token: token);
       if (!mounted) return;
       _commentController.clear();
       await refreshComments();
@@ -71,6 +77,10 @@ class CommentSectionState extends State<CommentSection> {
   }
 
   Future<void> _editComment(Comment comment) async {
+    final ok = await ensureLoggedIn(context);
+    if (!ok || !mounted) return;
+    final token = context.read<AuthState>().token!;
+
     final editController = TextEditingController(text: comment.content);
     final updatedText = await showDialog<String>(
       context: context,
@@ -115,7 +125,7 @@ class CommentSectionState extends State<CommentSection> {
       await _client.updateComment(
         comment.id,
         updatedText,
-        token: widget.authToken,
+        token: token,
       );
       if (!mounted) return;
       _showSnack('Komentar diperbarui.');
@@ -128,8 +138,12 @@ class CommentSectionState extends State<CommentSection> {
   }
 
   Future<void> _deleteComment(Comment comment) async {
+    final ok = await ensureLoggedIn(context);
+    if (!ok || !mounted) return;
+    final token = context.read<AuthState>().token!;
+
     try {
-      await _client.deleteComment(comment.id, token: widget.authToken);
+      await _client.deleteComment(comment.id, token: token);
       if (!mounted) return;
       _showSnack('Komentar dihapus.');
       await refreshComments();
@@ -171,7 +185,7 @@ class CommentSectionState extends State<CommentSection> {
       'Nov',
       'Des',
     ];
-    return '${local.day} ${months[local.month - 1]}${local.year}';
+    return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 
   @override
@@ -182,6 +196,8 @@ class CommentSectionState extends State<CommentSection> {
 
   @override
   Widget build(BuildContext context) {
+    final isStaff = context.watch<AuthState>().isStaff || widget.isStaff;
+
     return FutureBuilder<List<Comment>>(
       future: _commentsFuture,
       builder: (context, snapshot) {
@@ -431,7 +447,7 @@ class CommentSectionState extends State<CommentSection> {
                       : 'U';
                   final isOwner = comment.user.toLowerCase() ==
                       widget.username.toLowerCase();
-                  final canManage = isOwner || widget.isStaff;
+                  final canManage = isOwner || isStaff;
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
