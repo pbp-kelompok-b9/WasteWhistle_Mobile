@@ -4,13 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/comment.dart';
 import '../services/comment_api_client.dart';
 
-class CommunityCommentSection extends StatefulWidget {
+class CommentSection extends StatefulWidget {
   final String username;
   final bool isStaff;
   final String? authToken;
   final CommentApiClient? apiClient;
 
-  const CommunityCommentSection({
+  const CommentSection({
     super.key,
     required this.username,
     this.isStaff = false,
@@ -19,11 +19,11 @@ class CommunityCommentSection extends StatefulWidget {
   });
 
   @override
-  State<CommunityCommentSection> createState() =>
-      CommunityCommentSectionState();
+  State<CommentSection> createState() =>
+      CommentSectionState();
 }
 
-class CommunityCommentSectionState extends State<CommunityCommentSection> {
+class CommentSectionState extends State<CommentSection> {
   late final CommentApiClient _client;
   late Future<List<Comment>> _commentsFuture;
 
