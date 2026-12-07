@@ -1,18 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-class WasteBankPage extends StatefulWidget {
-  const WasteBankPage({super.key});
+class EducationPage extends StatefulWidget {
+  const EducationPage({super.key});
 
   @override
-  State<WasteBankPage> createState() => _WasteBankPageState();
+  State<EducationPage> createState() => _EducationPageState();
 }
 
-class _WasteBankPageState extends State<WasteBankPage> {
+class _EducationPageState extends State<EducationPage> {
   @override
   Widget build(BuildContext context) {
     return const Center(
       child: Text(
-        'Direktori Bank Sampah',
+        'Edukasi Sampah',
         style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
       ),
     );

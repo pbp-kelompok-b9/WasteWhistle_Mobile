@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'services/api_client.dart';
 import 'services/auth_state.dart';
+
 import 'screens/menu.dart';
 
 const _green = Color(0xff006c49);
@@ -37,7 +38,7 @@ class MyApp extends StatelessWidget {
           useMaterial3: true,
           textTheme: GoogleFonts.plusJakartaSansTextTheme(),
         ),
-        home: const MyHomePage(),
+        home: const MyHomePage(),,
       ),
     );
   }

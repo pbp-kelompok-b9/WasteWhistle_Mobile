@@ -8,7 +8,7 @@ import 'education/education.dart';
 import 'login_screen.dart';
 import 'report_waste.dart';
 import 'rewards.dart';
-import 'waste_bank.dart';
+import 'waste_bank_screen.dart';
 
 class MyHomePage extends StatefulWidget {
   final String initialUsername;
