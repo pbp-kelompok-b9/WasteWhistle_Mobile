@@ -58,8 +58,6 @@ class _WasteBankPageState extends State<WasteBankPage> {
             _buildHero(),
             const SizedBox(height: 12),
             _buildSearch(),
-            const SizedBox(height: 10),
-            _buildMap(),
             const SizedBox(height: 14),
             Text(
               'Daftar Bank Sampah',
@@ -207,28 +205,6 @@ class _WasteBankPageState extends State<WasteBankPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildMap() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(15),
-      child: SizedBox(
-        height: 136,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              'assets/reporting/jakarta.png',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                color: const Color(0xFFE5ECE8),
-                child: const Icon(Icons.map_outlined, color: _green, size: 36),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

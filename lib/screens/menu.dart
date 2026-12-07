@@ -113,10 +113,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0x33006C49),
-                    width: 2,
-                  ),
+                  border: Border.all(color: const Color(0x33006C49), width: 2),
                 ),
                 child: CircleAvatar(
                   backgroundColor: const Color(0xFFC3ECD7),
@@ -167,10 +164,7 @@ class _MyHomePageState extends State<MyHomePage> {
 class HomeContent extends StatefulWidget {
   final String username;
 
-  const HomeContent({
-    super.key,
-    required this.username,
-  });
+  const HomeContent({super.key, required this.username});
 
   @override
   State<HomeContent> createState() => _HomeContentState();
@@ -222,8 +216,9 @@ class _HomeContentState extends State<HomeContent> {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
-    final initial =
-        widget.username.isNotEmpty ? widget.username[0].toUpperCase() : '?';
+    final initial = widget.username.isNotEmpty
+        ? widget.username[0].toUpperCase()
+        : '?';
 
     setState(() {
       _comments.insert(
@@ -548,10 +543,7 @@ class _HomeContentState extends State<HomeContent> {
             decoration: BoxDecoration(
               color: const Color(0xFFEAEDFF),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: const Color(0xFFD5DCFA),
-                width: 1,
-              ),
+              border: Border.all(color: const Color(0xFFD5DCFA), width: 1),
             ),
             child: Stack(
               children: [
@@ -775,8 +767,10 @@ class _HomeContentState extends State<HomeContent> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFEAEDFF),
                       borderRadius: BorderRadius.circular(999),
@@ -847,17 +841,22 @@ class _HomeContentState extends State<HomeContent> {
 
   Widget _buildFeedItem(_IncidentReport report) {
     final isResolved = report.isResolved;
-    final avatarBg =
-        isResolved ? const Color(0xFF97F5CC) : const Color(0xFFFFDAD6);
-    final avatarFg =
-        isResolved ? const Color(0xFF00513A) : const Color(0xFFBA1A1A);
-    final statusBg =
-        isResolved ? const Color(0xFF97F5CC) : const Color(0xFFFFDAD6);
-    final statusFg =
-        isResolved ? const Color(0xFF002115) : const Color(0xFFBA1A1A);
+    final avatarBg = isResolved
+        ? const Color(0xFF97F5CC)
+        : const Color(0xFFFFDAD6);
+    final avatarFg = isResolved
+        ? const Color(0xFF00513A)
+        : const Color(0xFFBA1A1A);
+    final statusBg = isResolved
+        ? const Color(0xFF97F5CC)
+        : const Color(0xFFFFDAD6);
+    final statusFg = isResolved
+        ? const Color(0xFF002115)
+        : const Color(0xFFBA1A1A);
     final statusLabel = isResolved ? 'SELESAI' : 'PERLU TINDAKAN';
-    final initial =
-        report.author.isNotEmpty ? report.author[0].toUpperCase() : '?';
+    final initial = report.author.isNotEmpty
+        ? report.author[0].toUpperCase()
+        : '?';
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -924,8 +923,10 @@ class _HomeContentState extends State<HomeContent> {
               ),
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: statusBg,
                   borderRadius: BorderRadius.circular(999),
@@ -1077,8 +1078,7 @@ class _HomeContentState extends State<HomeContent> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: const Color(0xFF97F5CC),
                   borderRadius: BorderRadius.circular(999),
@@ -1286,10 +1286,7 @@ class _HomeContentState extends State<HomeContent> {
   BoxDecoration wasteWhistleBoxDecoration({double radius = 20}) {
     return BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: const Color(0x0A002115),
-        width: 0.8,
-      ),
+      border: Border.all(color: const Color(0x0A002115), width: 0.8),
       color: Colors.white,
       boxShadow: const [
         BoxShadow(
@@ -1356,10 +1353,8 @@ class _CommunityComment {
       author: authorName,
       timeAgo: json['time_ago'] ?? '',
       message: json['message'] ?? '',
-      avatarBg:
-          isStaff ? const Color(0xFF6FFBBE) : const Color(0xFFC3ECD7),
-      avatarFg:
-          isStaff ? const Color(0xFF002113) : const Color(0xFF002115),
+      avatarBg: isStaff ? const Color(0xFF6FFBBE) : const Color(0xFFC3ECD7),
+      avatarFg: isStaff ? const Color(0xFF002113) : const Color(0xFF002115),
       isStaff: isStaff,
     );
   }

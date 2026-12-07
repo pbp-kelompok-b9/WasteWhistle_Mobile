@@ -15,7 +15,7 @@ class ApiException implements Exception {
   String toString() => 'ApiException($statusCode): $message';
 }
 
-/// HTTP client for the MyPortfolio Django REST Framework backend.
+/// HTTP client for the WasteWhistle Django REST Framework backend.
 class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
     : _client = client ?? http.Client();
@@ -41,8 +41,9 @@ class ApiClient {
   Future<WasteBank> createWastebank(
     WasteBank wastebank, {
     required String token,
-  }) async {final response = await _client.post(
-      _uri('/api/v1/projects/'),
+  }) async {
+    final response = await _client.post(
+      _uri('/directory-api/v1/wastebanks/'),
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json; charset=UTF-8',
