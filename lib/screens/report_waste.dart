@@ -283,23 +283,11 @@ class _ReportWastePageState extends State<ReportWastePage> {
               child: Text(
                 'Waste Whistle',
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.bold)
               ),
             ),
           ],
         ),
-        actions: [
-          if (api.signedIn)
-            IconButton(
-              tooltip: 'Keluar dari Reporting',
-              icon: const Icon(Icons.logout),
-              onPressed: busy ? null : _logout,
-            ),
-        ],
-      ),
-      bottomNavigationBar: AppBottomNavigation(
-        currentIndex: widget.tabIndex,
-        onTap: (i) => Navigator.pop(context, i),
       ),
       body: SafeArea(
         child: Center(
