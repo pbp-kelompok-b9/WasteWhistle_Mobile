@@ -326,24 +326,43 @@ class _EducationPageState extends State<EducationPage> {
                 ),
               );
             }
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
-              children: [
-                const PageHero(
-                  caption: 'Panduan & Edukasi Sampah',
-                  title: 'Edukasi Sampah',
-                  subtitle: 'Belajar tentang sampah, pemilahan, dan cara penanganannya',
-                  icon: Icons.cast_for_education,
-                ),
-                const SizedBox(height: 16),
-                _quizSection(),
-                const SizedBox(height: 16),
-                _decompositionSection(canManage),
-                const SizedBox(height: 16),
-                _guideSection(filteredGuides, canManage),
-                const SizedBox(height: 16),
-                _mythSection(canManage),
-              ],
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 1000;
+
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
+                  children: [
+                    const PageHero(
+                      caption: 'Panduan & Edukasi Sampah',
+                      title: 'Edukasi Sampah',
+                      subtitle: 'Belajar tentang sampah, pemilahan, dan cara penanganannya',
+                      icon: Icons.cast_for_education,
+                    ),
+                    const SizedBox(height: 16),
+                    _quizSection(),
+                    const SizedBox(height: 16),
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _decompositionSection(canManage)),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _guideSection(filteredGuides, canManage),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _decompositionSection(canManage),
+                      const SizedBox(height: 16),
+                      _guideSection(filteredGuides, canManage),
+                    ],
+                    const SizedBox(height: 16),
+                    _mythSection(canManage),
+                  ],
+                );
+              },
             );
           },
         ),
@@ -409,25 +428,50 @@ class _EducationPageState extends State<EducationPage> {
             Text(
               quiz.questions[_quizIndex].itemName,
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: _ink,
               ),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: WasteGuide.categories.entries
-                  .map(
-                    (item) => _CategoryButton(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth < 360
+                    ? 2
+                    : constraints.maxWidth < 600
+                    ? 3
+                    : constraints.maxWidth < 900
+                    ? 4
+                    : 5;
+                const spacing = 12.0;
+                final binWidth =
+                    (constraints.maxWidth - spacing * (columns - 1)) / columns;
+                final binHeight = (binWidth * .42).clamp(76.0, 96.0);
+                final categories = WasteGuide.categories.entries.toList();
+
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: categories.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: spacing,
+                    childAspectRatio: binWidth / binHeight,
+                  ),
+                  itemBuilder: (context, index) {
+                    final item = categories[index];
+                    return _CategoryButton(
                       label: item.value,
                       category: item.key,
+                      width: binWidth,
+                      height: binHeight,
                       enabled: _quizFeedback == null && !_answering,
                       onTap: () => _answer(item.key),
-                    ),
-                  )
-                  .toList(),
+                    );
+                  },
+                );
+              },
             ),
             if (_quizFeedback != null) ...[
               const SizedBox(height: 10),
@@ -470,61 +514,80 @@ class _EducationPageState extends State<EducationPage> {
         if (_decomposition.isEmpty)
           const _EmptyText()
         else
-          ..._decomposition.map(
-            (item) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      item.materialName,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 4,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        minHeight: 12,
-                        value: item.barPercent.clamp(0, 100) / 100,
-                        backgroundColor: const Color(0xffe2ede6),
-                        valueColor: AlwaysStoppedAnimation(
-                          _barColor(item.barLevel),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      item.formattedDuration,
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (canManage)
-                    _itemActions(
-                      onEdit: () =>
-                          _openForm(DecompositionFormPage(info: item)),
-                      onDelete: () => _delete(
-                        'decomposition-infos',
-                        item.id,
-                        item.materialName,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          ..._decomposition.map((item) => _decompositionTile(item, canManage)),
       ],
     ),
   );
+
+  Widget _decompositionTile(DecompositionInfo item, bool canManage) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 520;
+          final progress = ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              minHeight: 12,
+              value: item.barPercent.clamp(0, 100) / 100,
+              backgroundColor: const Color(0xffe2ede6),
+              valueColor: AlwaysStoppedAnimation(_barColor(item.barLevel)),
+            ),
+          );
+          final duration = Text(
+            item.formattedDuration,
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          );
+          final actions = canManage
+              ? _itemActions(
+                  onEdit: () => _openForm(DecompositionFormPage(info: item)),
+                  onDelete: () => _delete(
+                    'decomposition-infos',
+                    item.id,
+                    item.materialName,
+                  ),
+                )
+              : const SizedBox.shrink();
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: compact
+                ? Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.materialName,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          duration,
+                          if (canManage) actions,
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      progress,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          item.materialName,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                      Expanded(flex: 4, child: progress),
+                      const SizedBox(width: 8),
+                      Expanded(flex: 2, child: duration),
+                      if (canManage) actions,
+                    ],
+                  ),
+          );
+        },
+      );
 
   Widget _guideSection(List<WasteGuide> guides, bool canManage) => _Card(
     child: Column(
@@ -641,6 +704,7 @@ class _EducationPageState extends State<EducationPage> {
                                 _openForm(MythOrFactFormPage(item: item)),
                             onDelete: () =>
                                 _delete('myths-facts', item.id, item.statement),
+                            transparentBackground: true,
                           ),
                         ),
                       ),
@@ -721,27 +785,50 @@ class _EducationPageState extends State<EducationPage> {
   Widget _itemActions({
     required VoidCallback onEdit,
     required VoidCallback onDelete,
-  }) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      IconButton(
-        tooltip: 'Edit',
-        visualDensity: VisualDensity.compact,
-        onPressed: onEdit,
-        icon: const Icon(Icons.edit_outlined, size: 18, color: _green),
-      ),
-      IconButton(
-        tooltip: 'Hapus',
-        visualDensity: VisualDensity.compact,
-        onPressed: onDelete,
-        icon: const Icon(
-          Icons.delete_outline,
-          size: 18,
-          color: Colors.redAccent,
+    bool transparentBackground = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Material(
+        color: transparentBackground ? Colors.transparent : Colors.white,
+        shape: const CircleBorder(),
+        child: PopupMenuButton<String>(
+          tooltip: 'Kelola konten',
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.more_horiz, size: 19, color: _green),
+          onSelected: (value) {
+            if (value == 'edit') {
+              onEdit();
+            } else if (value == 'delete') {
+              onDelete();
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: 'edit',
+              child: Row(
+                children: [
+                  Icon(Icons.edit_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Edit'),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              child: Row(
+                children: [
+                  Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                  SizedBox(width: 8),
+                  Text('Hapus', style: TextStyle(color: Colors.redAccent)),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-    ],
-  );
+    );
+  }
 }
 
 class _Card extends StatelessWidget {
@@ -848,33 +935,82 @@ class _CategoryButton extends StatelessWidget {
   const _CategoryButton({
     required this.label,
     required this.category,
+    required this.width,
+    required this.height,
     required this.enabled,
     required this.onTap,
   });
   final String label, category;
+  final double width, height;
   final bool enabled;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final color = _categoryColor(category);
+    final lidColor = Color.lerp(color, Colors.black, .18)!;
     final foreground = {'b3', 'kertas', 'residu'}.contains(category)
         ? Colors.white
         : _ink;
-    return SizedBox(
-      width: 95,
-      height: 58,
-      child: FilledButton(
-        onPressed: enabled ? onTap : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: foreground,
-          disabledBackgroundColor: color.withValues(alpha: .55),
-          disabledForegroundColor: foreground,
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11),
+    return Tooltip(
+      message: label,
+      child: Opacity(
+        opacity: enabled ? 1 : .48,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: width * .06,
+                    right: width * .06,
+                    top: height * .22,
+                    bottom: 0,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: width < 120
+                              ? 12
+                              : width < 160
+                              ? 14
+                              : 16,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * .01,
+                    right: width * .01,
+                    top: height * .12,
+                    height: height * .18,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: lidColor,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
