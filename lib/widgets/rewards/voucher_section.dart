@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/reward_summary.dart';
+import 'reward_image.dart';
 import 'rewards_style.dart';
 
 class VoucherSection extends StatelessWidget {
@@ -55,10 +56,7 @@ class VoucherSection extends StatelessWidget {
                   '(Redeemed)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: RewardsColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 9.5, color: RewardsColors.muted),
                 ),
               ),
               if (loading)
@@ -121,6 +119,7 @@ class _VoucherTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final code = voucher.kode.isEmpty ? '-' : voucher.kode;
+    final imageUrl = rewardImageUrl(voucher.gambar);
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -131,17 +130,33 @@ class _VoucherTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: RewardsColors.mint,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.local_activity_outlined,
-              size: 19,
-              color: RewardsColors.green700,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: imageUrl.isEmpty
+                  ? const ColoredBox(
+                      color: RewardsColors.mint,
+                      child: Icon(
+                        Icons.local_activity_outlined,
+                        size: 19,
+                        color: RewardsColors.green700,
+                      ),
+                    )
+                  : Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const ColoredBox(
+                            color: RewardsColors.mint,
+                            child: Icon(
+                              Icons.local_activity_outlined,
+                              size: 19,
+                              color: RewardsColors.green700,
+                            ),
+                          ),
+                    ),
             ),
           ),
           const SizedBox(width: 9),
@@ -279,11 +294,7 @@ class _VoucherEmpty extends StatelessWidget {
       ),
       child: const Column(
         children: [
-          Icon(
-            Icons.redeem_outlined,
-            size: 22,
-            color: RewardsColors.muted,
-          ),
+          Icon(Icons.redeem_outlined, size: 22, color: RewardsColors.muted),
           SizedBox(height: 6),
           Text(
             'Belum ada voucher yang ditukar.',

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/reward.dart';
+import 'reward_image.dart';
 import 'rewards_style.dart';
 
 class RewardCard extends StatelessWidget {
@@ -37,16 +38,52 @@ class RewardCard extends StatelessWidget {
   }
 
   Widget _buildImageArea() {
-    final locked = reward.terkunci;
+    final imageUrl = rewardImageUrl(reward.gambar);
+    final hasPhoto = imageUrl.isNotEmpty;
+
     return SizedBox(
-      height: 86,
+      height: 110,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(
-            color: locked ? const Color(0xFFF1F5F2) : RewardsColors.mint,
-            child: Center(
-              child: Container(
+          if (hasPhoto)
+            Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) {
+                  return child;
+                }
+                return _fallbackImage(showProgress: true);
+              },
+              errorBuilder: (context, error, stackTrace) => _fallbackImage(),
+            )
+          else
+            _fallbackImage(),
+          if (reward.terkunci)
+            const Positioned.fill(child: ColoredBox(color: Color(0x33000000))),
+          Positioned(top: 8, right: 8, child: _buildImageBadge()),
+        ],
+      ),
+    );
+  }
+
+  Widget _fallbackImage({bool showProgress = false}) {
+    final locked = reward.terkunci;
+    return ColoredBox(
+      color: locked ? const Color(0xFFF1F5F2) : RewardsColors.mint,
+      child: Center(
+        child: showProgress
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: RewardsColors.green700,
+                ),
+              )
+            : Container(
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
@@ -65,15 +102,9 @@ class RewardCard extends StatelessWidget {
                       ? Icons.lock_outline
                       : rewardCategoryIcon(reward.kategori),
                   size: 24,
-                  color: locked
-                      ? RewardsColors.muted
-                      : RewardsColors.green700,
+                  color: locked ? RewardsColors.muted : RewardsColors.green700,
                 ),
               ),
-            ),
-          ),
-          Positioned(top: 8, right: 8, child: _buildImageBadge()),
-        ],
       ),
     );
   }
@@ -162,7 +193,9 @@ class RewardCard extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            reward.deskripsi.isEmpty ? 'Belum ada deskripsi.' : reward.deskripsi,
+            reward.deskripsi.isEmpty
+                ? 'Belum ada deskripsi.'
+                : reward.deskripsi,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(

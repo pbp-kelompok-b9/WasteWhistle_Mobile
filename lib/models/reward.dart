@@ -49,7 +49,7 @@ class Reward {
       case 'belanja':
         return 'Belanja';
       case 'lingkungan':
-        return 'Aksi Hijau';
+        return 'Lingkungan';
       case 'acara':
         return 'Acara';
       case 'lainnya':

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -29,7 +27,6 @@ class RewardsPage extends StatefulWidget {
 class _RewardsPageState extends State<RewardsPage> {
   late final RewardsApi _api;
   final GlobalKey _voucherSectionKey = GlobalKey();
-  final TextEditingController _searchController = TextEditingController();
   final TextEditingController _maxPointsController = TextEditingController();
   final Set<String> _redeemingIds = <String>{};
 
@@ -37,11 +34,9 @@ class _RewardsPageState extends State<RewardsPage> {
   late Future<RewardSummary> _summaryFuture;
 
   String _selectedCategory = '';
-  String _searchQuery = '';
   int? _maxPoints;
   String? _token;
   String? _lastAuthToken;
-  Timer? _maxPointsDebounce;
 
   @override
   void initState() {
@@ -72,8 +67,6 @@ class _RewardsPageState extends State<RewardsPage> {
 
   @override
   void dispose() {
-    _maxPointsDebounce?.cancel();
-    _searchController.dispose();
     _maxPointsController.dispose();
     super.dispose();
   }
@@ -131,80 +124,36 @@ class _RewardsPageState extends State<RewardsPage> {
     });
   }
 
-  void _onSearchChanged(String value) {
+  void _applyMaxPoints() {
+    final parsed = int.tryParse(_maxPointsController.text.trim());
+    final normalized = parsed != null && parsed > 0 ? parsed : null;
+    if (normalized == _maxPoints) {
+      return;
+    }
     setState(() {
-      _searchQuery = value.trim().toLowerCase();
-    });
-  }
-
-  void _onMaxPointsChanged(String value) {
-    _maxPointsDebounce?.cancel();
-    _maxPointsDebounce = Timer(const Duration(milliseconds: 450), () {
-      if (!mounted) {
-        return;
-      }
-      final parsed = int.tryParse(value.trim());
-      final normalized = parsed != null && parsed > 0 ? parsed : null;
-      if (normalized == _maxPoints) {
-        return;
-      }
-      setState(() {
-        _maxPoints = normalized;
-        _rewardsFuture = _api.getRewards(
-          kategori: _selectedCategory,
-          maksPoin: normalized,
-          token: _token,
-        );
-      });
+      _maxPoints = normalized;
+      _rewardsFuture = _api.getRewards(
+        kategori: _selectedCategory,
+        maksPoin: normalized,
+        token: _token,
+      );
     });
   }
 
   void _resetFilters() {
-    _maxPointsDebounce?.cancel();
-    _searchController.clear();
     _maxPointsController.clear();
     setState(() {
       _selectedCategory = '';
-      _searchQuery = '';
       _maxPoints = null;
       _rewardsFuture = _api.getRewards(token: _token);
     });
-  }
-
-  List<Reward> _applySearch(List<Reward> rewards) {
-    if (_searchQuery.isEmpty) {
-      return rewards;
-    }
-    return rewards
-        .where(
-          (reward) =>
-              reward.nama.toLowerCase().contains(_searchQuery) ||
-              reward.deskripsi.toLowerCase().contains(_searchQuery),
-        )
-        .toList(growable: false);
-  }
-
-  String _countLabel(
-    AsyncSnapshot<List<Reward>> snapshot,
-    List<Reward> visible,
-  ) {
-    if (snapshot.connectionState == ConnectionState.waiting) {
-      return 'Memuat hadiah...';
-    }
-    if (snapshot.hasError) {
-      return 'Gagal memuat';
-    }
-    return '${visible.length} Hadiah Tersedia';
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
@@ -401,6 +350,8 @@ class _RewardsPageState extends State<RewardsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isStaff = context.watch<AuthState>().isStaff;
+
     return ColoredBox(
       color: RewardsColors.background,
       child: SafeArea(
@@ -425,6 +376,31 @@ class _RewardsPageState extends State<RewardsPage> {
                 const SizedBox(height: 10),
                 const RewardsHero(),
                 const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _showMessage(
+                      isStaff
+                          ? 'Form tambah hadiah belum tersedia di aplikasi mobile.'
+                          : 'Silakan login sebagai petugas untuk menambah hadiah.',
+                    ),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Tambah Hadiah'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: RewardsColors.green700,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 FutureBuilder<RewardSummary>(
                   future: _summaryFuture,
                   builder: (context, snapshot) {
@@ -442,28 +418,21 @@ class _RewardsPageState extends State<RewardsPage> {
                   future: _rewardsFuture,
                   builder: (context, snapshot) {
                     final rewards = snapshot.data ?? const <Reward>[];
-                    final visible = _applySearch(rewards);
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        RewardsCatalogHeader(
-                          countLabel: _countLabel(snapshot, visible),
-                        ),
-                        const SizedBox(height: 9),
                         RewardsCategoryChips(
                           selected: _selectedCategory,
                           onSelected: _selectCategory,
                         ),
                         const SizedBox(height: 10),
-                        RewardsSearchFilters(
-                          searchController: _searchController,
-                          maxPointsController: _maxPointsController,
-                          onSearchChanged: _onSearchChanged,
-                          onMaxPointsChanged: _onMaxPointsChanged,
+                        RewardsMaxPointsFilter(
+                          controller: _maxPointsController,
+                          onApply: _applyMaxPoints,
                         ),
                         const SizedBox(height: 12),
-                        _buildCatalog(snapshot, visible),
+                        _buildCatalog(snapshot, rewards),
                       ],
                     );
                   },
@@ -499,7 +468,7 @@ class _RewardsPageState extends State<RewardsPage> {
 
   Widget _buildCatalog(
     AsyncSnapshot<List<Reward>> snapshot,
-    List<Reward> visible,
+    List<Reward> rewards,
   ) {
     if (snapshot.connectionState == ConnectionState.waiting) {
       return const RewardsCatalogLoading();
@@ -515,11 +484,8 @@ class _RewardsPageState extends State<RewardsPage> {
       );
     }
 
-    if (visible.isEmpty) {
-      final hasFilter =
-          _selectedCategory.isNotEmpty ||
-          _searchQuery.isNotEmpty ||
-          _maxPoints != null;
+    if (rewards.isEmpty) {
+      final hasFilter = _selectedCategory.isNotEmpty || _maxPoints != null;
       return RewardsCatalogMessage(
         icon: Icons.search_off_outlined,
         title: 'Belum ada hadiah',
@@ -531,28 +497,23 @@ class _RewardsPageState extends State<RewardsPage> {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth >= 760 ? 3 : 2;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: visible.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            mainAxisExtent: 260,
-          ),
-          itemBuilder: (context, index) {
-            final reward = visible[index];
-            return RewardCard(
-              reward: reward,
-              redeeming: _redeemingIds.contains(reward.id),
-              onRedeem: () => _redeem(reward),
-            );
-          },
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      itemCount: rewards.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        mainAxisExtent: 300,
+      ),
+      itemBuilder: (context, index) {
+        final reward = rewards[index];
+        return RewardCard(
+          reward: reward,
+          redeeming: _redeemingIds.contains(reward.id),
+          onRedeem: () => _redeem(reward),
         );
       },
     );

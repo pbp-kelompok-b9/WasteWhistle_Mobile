@@ -48,7 +48,7 @@ class RewardsHero extends StatelessWidget {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 17),
+            padding: EdgeInsets.fromLTRB(18, 18, 18, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -62,25 +62,40 @@ class RewardsHero extends StatelessWidget {
                       child: SizedBox(width: 5, height: 5),
                     ),
                     SizedBox(width: 6),
-                    Text(
-                      'ECO-POINTS REWARDS CATALOG',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.05,
-                        color: Color(0xFFBBF7D0),
+                    Expanded(
+                      child: Text(
+                        'ECO-POINTS REWARDS CATALOG',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.05,
+                          color: Color(0xFFBBF7D0),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 8),
+                SizedBox(height: 10),
                 Text(
                   'Rewards & Voucher',
                   style: TextStyle(
-                    fontSize: 21,
+                    fontSize: 25,
+                    height: 1.1,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
+                    letterSpacing: -0.5,
                     color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Tukarkan Eco-Points kumpulmu dengan berbagai penawaran menarik, diskon merchant, hingga aksi nyata pelestarian lingkungan.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.55,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFFD1FAE5),
                   ),
                 ),
               ],
@@ -163,9 +178,7 @@ class _OutlinePillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      shape: StadiumBorder(
-        side: BorderSide(color: RewardsColors.mintBorder),
-      ),
+      shape: StadiumBorder(side: BorderSide(color: RewardsColors.mintBorder)),
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
