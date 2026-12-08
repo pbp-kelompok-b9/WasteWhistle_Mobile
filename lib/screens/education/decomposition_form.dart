@@ -76,51 +76,55 @@ class _DecompositionFormPageState extends State<DecompositionFormPage> {
 
   @override
   Widget build(BuildContext context) => educationFormScaffold(
-    title: widget.info == null
-        ? 'Tambah Lama Penguraian'
-        : 'Edit Lama Penguraian',
     body: SafeArea(
-      child: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            TextFormField(
-              controller: _name,
+      child: educationFormLayout(
+        formKey: _formKey,
+        heroTitle: widget.info == null
+            ? 'Tambah Lama Penguraian'
+            : 'Edit Lama Penguraian',
+        heroCaption: 'PANDUAN & EDUKASI SAMPAH',
+        heroSubtitle: 'Tambahkan estimasi waktu penguraian material sampah',
+        sectionIcon: Icons.hourglass_bottom_rounded,
+        sectionTitle: 'Informasi Penguraian',
+        sectionSubtitle: 'Isi nama material dan perkiraan waktu penguraiannya',
+        fields: [
+          TextFormField(
+            controller: _name,
+            maxLength: 100,
+            style: educationFormInputTextStyle(),
+            decoration: educationFormDecoration(
+              'Nama material',
               maxLength: 100,
-              style: const TextStyle(fontSize: 13, color: educationFormInk),
-              decoration: educationFormDecoration(
-                'Nama material',
-                maxLength: 100,
-              ),
-              validator: _required,
+              prefixIcon: const Icon(Icons.recycling_outlined, size: 18),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _days,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(fontSize: 13, color: educationFormInk),
-              decoration: educationFormDecoration(
-                'Perkiraan waktu penguraian (hari)',
-              ),
-              validator: (value) {
-                final number = int.tryParse((value ?? '').trim());
-                if (number == null || number < 0) {
-                  return 'Masukkan jumlah hari berupa angka 0 atau lebih.';
-                }
-                if (number > 2147483647) {
-                  return 'Nilai maksimal adalah 2.147.483.647 hari.';
-                }
-                return null;
-              },
+            validator: _required,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _days,
+            keyboardType: TextInputType.number,
+            style: educationFormInputTextStyle(),
+            decoration: educationFormDecoration(
+              'Perkiraan waktu penguraian (hari)',
+              prefixIcon: const Icon(Icons.hourglass_bottom_rounded, size: 18),
             ),
-            const SizedBox(height: 24),
-            educationFormSubmitButton(
-              saving: _saving,
-              onPressed: _saving ? null : _submit,
-              label: widget.info == null ? 'Tambah' : 'Simpan perubahan',
-            ),
-          ],
+            validator: (value) {
+              final number = int.tryParse((value ?? '').trim());
+              if (number == null || number < 0) {
+                return 'Masukkan jumlah hari berupa angka 0 atau lebih.';
+              }
+              if (number > 2147483647) {
+                return 'Nilai maksimal adalah 2.147.483.647 hari.';
+              }
+              return null;
+            },
+          ),
+        ],
+        actions: educationFormSubmitButton(
+          saving: _saving,
+          onPressed: _saving ? null : _submit,
+          onCancel: () => Navigator.pop(context),
+          label: widget.info == null ? 'Tambah' : 'Simpan perubahan',
         ),
       ),
     ),
