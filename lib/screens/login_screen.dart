@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import '../services/api_client.dart';
@@ -62,7 +63,25 @@ class _LoginScreenState extends State<LoginScreen> {
     backgroundColor: _authBackground,
     appBar: AppBar(
       backgroundColor: _authBackground,
-      title: const Text('Waste Whistle'),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SvgPicture.asset(
+            'assets/icons/favicon.svg',
+            height: 24,
+            width: 24,
+          ),
+          const SizedBox(width: 8),
+          const Flexible(
+            child: Text(
+              'Waste Whistle',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
     ),
     body: SafeArea(
       top: false,
