@@ -2,22 +2,25 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:provider/provider.dart';
 
 import '../reporting/report_api.dart';
 import '../reporting/report_form.dart';
+import '../services/auth_state.dart';
+import '../widgets/auth_guard.dart';
 import '../widgets/bottom_navigation.dart';
 
 class ReportWastePage extends StatefulWidget {
   const ReportWastePage({super.key, this.tabIndex = 0, this.api});
   final int tabIndex;
   final ReportApi? api;
+
   @override
   State<ReportWastePage> createState() => _ReportWastePageState();
 }
 
 class _ReportWastePageState extends State<ReportWastePage> {
   late final ReportApi api = widget.api ?? ReportApi.shared;
-  final username = TextEditingController(), password = TextEditingController();
   List<WasteReport>? rows;
   String? error;
   bool busy = false, shared = false;
@@ -26,18 +29,36 @@ class _ReportWastePageState extends State<ReportWastePage> {
   @override
   void initState() {
     super.initState();
-    if (api.signedIn) load();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _ensureSession();
+    });
   }
 
-  @override
-  void dispose() {
-    username.dispose();
-    password.dispose();
-    super.dispose();
-  }
-
-  void failure(Object e) {
+  Future<void> _ensureSession() async {
+    final loggedIn = await ensureLoggedIn(context);
     if (!mounted) return;
+    final auth = context.read<AuthState>();
+    final token = auth.token;
+    if (!loggedIn || token == null) {
+      api.signOut();
+      setState(() {
+        rows = null;
+        shared = false;
+        page = 0;
+      });
+      return;
+    }
+    api.useSession(token: token, canModerate: auth.isStaff);
+    await load();
+  }
+
+  Future<void> failure(Object e) async {
+    if (!mounted) return;
+    if (e is ReportError && e.status == 401) {
+      api.signOut();
+      await context.read<AuthState>().logout();
+      if (!mounted) return;
+    }
     setState(() {
       error = e is ReportError
           ? e.message
@@ -64,31 +85,19 @@ class _ReportWastePageState extends State<ReportWastePage> {
         });
       }
     } catch (e) {
-      failure(e);
+      await failure(e);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> login() async {
+  Future<void> _logout() async {
     if (busy) return;
-    if (username.text.trim().isEmpty || password.text.isEmpty) {
-      setState(
-        () => error = 'Isi nama pengguna dan kata sandi akun WasteWhistle.',
-      );
-      return;
-    }
-    setState(() {
-      busy = true;
-      error = null;
-    });
+    setState(() => busy = true);
     try {
-      await api.login(username.text.trim(), password.text);
-      if (!mounted) return;
-      password.clear();
-      await load();
-    } catch (e) {
-      failure(e);
+      await context.read<AuthState>().logout();
+      api.signOut();
+      if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -165,7 +174,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
       }
       if (mounted) await load();
     } catch (e) {
-      failure(e);
+      await failure(e);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -284,16 +293,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
             IconButton(
               tooltip: 'Keluar dari Reporting',
               icon: const Icon(Icons.logout),
-              onPressed: busy
-                  ? null
-                  : () => setState(() {
-                      api.signOut();
-                      rows = null;
-                      shared = false;
-                      page = 0;
-                      error = null;
-                      username.clear();
-                    }),
+              onPressed: busy ? null : _logout,
             ),
         ],
       ),
@@ -331,26 +331,12 @@ class _ReportWastePageState extends State<ReportWastePage> {
                             'Masuk dengan akun WasteWhistle',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          TextField(
-                            controller: username,
-                            enabled: !busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Nama pengguna',
-                            ),
-                            textInputAction: TextInputAction.next,
+                          const Text(
+                            'Gunakan akun Waste Whistle untuk mengelola laporan.',
                           ),
-                          TextField(
-                            controller: password,
-                            enabled: !busy,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Kata sandi',
-                            ),
-                            onSubmitted: (_) => login(),
-                          ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           FilledButton(
-                            onPressed: busy ? null : login,
+                            onPressed: busy ? null : _ensureSession,
                             child: const Text('Masuk'),
                           ),
                         ],

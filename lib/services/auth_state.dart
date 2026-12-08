@@ -15,6 +15,13 @@ class AuthState extends ChangeNotifier {
   bool get isLoggedIn => _token != null;
   bool get isStaff => isLoggedIn && _isStaff;
 
+  Future<void> register(String username, String password1, String password2) =>
+      _apiClient.registerAccount(
+        username: username,
+        password1: password1,
+        password2: password2,
+      );
+
   Future<void> login(String username, String password) async {
     final token = await _apiClient.obtainToken(username, password);
     _token = token;

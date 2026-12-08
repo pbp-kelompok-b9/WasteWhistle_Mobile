@@ -6,6 +6,8 @@ import 'services/api_client.dart';
 import 'services/auth_state.dart';
 
 import 'screens/menu.dart';
+import 'screens/register_screen.dart';
+import 'screens/login_screen.dart';
 
 const _green = Color(0xff006c49);
 const _background = Color(0xfff8f8fd);
@@ -38,8 +40,23 @@ class MyApp extends StatelessWidget {
           useMaterial3: true,
           textTheme: GoogleFonts.plusJakartaSansTextTheme(),
         ),
-        home: const MyHomePage(),
+        routes: {
+          '/login': (_) => const LoginScreen(),
+          '/register': (_) => const RegisterScreen(),
+        },
+        home: const _AuthGate(),
       ),
     );
+  }
+}
+
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return context.watch<AuthState>().isLoggedIn
+        ? const MyHomePage()
+        : const RegisterScreen(isInitial: true);
   }
 }
