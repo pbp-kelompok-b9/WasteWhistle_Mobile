@@ -342,7 +342,7 @@ class _RewardsPageState extends State<RewardsPage> {
               Text(
                 voucher.nama,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: RewardsColors.ink,
                 ),
@@ -365,7 +365,7 @@ class _RewardsPageState extends State<RewardsPage> {
                     const Text(
                       'Kode voucher',
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: RewardsColors.muted,
                       ),
@@ -388,7 +388,7 @@ class _RewardsPageState extends State<RewardsPage> {
                 Text(
                   'Ditukar pada ${voucher.tanggal}',
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: RewardsColors.muted,
                   ),
                 ),

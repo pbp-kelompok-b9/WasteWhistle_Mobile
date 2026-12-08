@@ -29,7 +29,7 @@ class RewardsCatalogLoading extends StatelessWidget {
             SizedBox(height: 10),
             Text(
               'Memuat hadiah...',
-              style: TextStyle(fontSize: 11, color: RewardsColors.muted),
+              style: TextStyle(fontSize: 13, color: RewardsColors.muted),
             ),
           ],
         ),
@@ -71,7 +71,7 @@ class RewardsCatalogMessage extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 15,
               fontWeight: FontWeight.w800,
               color: RewardsColors.ink,
             ),
@@ -81,7 +81,7 @@ class RewardsCatalogMessage extends StatelessWidget {
             description,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               height: 1.4,
               color: RewardsColors.muted,
             ),
@@ -95,7 +95,7 @@ class RewardsCatalogMessage extends StatelessWidget {
               minimumSize: const Size(0, 34),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               textStyle: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
             ),

@@ -65,7 +65,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
               'Daftar Bank Sampah',
               style: GoogleFonts.plusJakartaSans(
                 color: _ink,
-                fontSize: 14,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -83,7 +83,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 child: Text(
                   'Bank sampah tidak ditemukan.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(fontSize: 12, color: _muted),
+                  style: GoogleFonts.inter(fontSize: 14, color: _muted),
                 ),
               ),
             const SizedBox(height: 2),
@@ -105,7 +105,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
 
   Widget _buildSearch() {
     return Container(
-      height: 38,
+      height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 11),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -126,10 +126,10 @@ class _WasteBankPageState extends State<WasteBankPage> {
             child: TextField(
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value.trim()),
-              style: GoogleFonts.inter(fontSize: 11, color: _ink),
+              style: GoogleFonts.inter(fontSize: 14, color: _ink),
               decoration: InputDecoration(
                 hintText: 'Cari nama bank sampah atau jalan...',
-                hintStyle: GoogleFonts.inter(fontSize: 10, color: _muted),
+                hintStyle: GoogleFonts.inter(fontSize: 13, color: _muted),
                 isDense: true,
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
@@ -149,8 +149,8 @@ class _WasteBankPageState extends State<WasteBankPage> {
         onTap: () => _showMessage(bank.name),
         borderRadius: BorderRadius.circular(13),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 55),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: _cardDecoration(radius: 13),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +161,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: _ink,
                 ),
@@ -171,7 +171,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 bank.address,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(fontSize: 8.5, color: _muted),
+                style: GoogleFonts.inter(fontSize: 13, color: _muted),
               ),
             ],
           ),
@@ -212,7 +212,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 Text(
                   'Punya info bank sampah baru?',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 8.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: _ink,
                   ),
@@ -221,7 +221,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 Text(
                   'Bantu peta lingkungan kita tetap lengkap',
                   style: GoogleFonts.inter(
-                    fontSize: 8,
+                    fontSize: 12,
                     color: const Color(0xFF42534D),
                   ),
                 ),
@@ -244,7 +244,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                   '+ Daftar',
                   style: GoogleFonts.inter(
                     color: Colors.white,
-                    fontSize: 8,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

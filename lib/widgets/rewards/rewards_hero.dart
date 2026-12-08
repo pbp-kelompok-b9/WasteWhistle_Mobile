@@ -12,7 +12,7 @@ class RewardsHero extends StatelessWidget {
     return const PageHero(
       caption: 'Eco-Points Rewards Catalog',
       title: 'Rewards & Voucher',
-      subtitle: 'Tukarkan Eco-Points kumpulmu dengan berbagai penawaran menarik, diskon merchant, hingga aksi nyata pelestarian lingkungan',
+      subtitle: 'Tukarkan Eco-Pointsmu dengan berbagai penawaran menarik, diskon merchant, hingga aksi nyata pelestarian lingkungan',
       icon: Icons.redeem,
     );
   }
@@ -79,7 +79,7 @@ class _OutlinePillButton extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: RewardsColors.green700,
                 ),

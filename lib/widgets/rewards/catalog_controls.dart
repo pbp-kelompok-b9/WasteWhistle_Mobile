@@ -73,7 +73,7 @@ class _CategoryChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: selected ? Colors.white : RewardsColors.green900,
             ),
@@ -101,7 +101,7 @@ class RewardsMaxPointsFilter extends StatelessWidget {
         const Text(
           'Maks. poin',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: RewardsColors.ink,
           ),
@@ -123,7 +123,7 @@ class RewardsMaxPointsFilter extends StatelessWidget {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => onApply(),
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: RewardsColors.ink,
               ),
@@ -132,7 +132,7 @@ class RewardsMaxPointsFilter extends StatelessWidget {
                 border: InputBorder.none,
                 hintText: 'ex: 300',
                 hintStyle: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w400,
                   color: RewardsColors.muted,
                 ),
@@ -160,7 +160,7 @@ class RewardsMaxPointsFilter extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               textStyle: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
