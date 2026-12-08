@@ -1,19 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../models/waste_bank.dart';
+import '../models/waste_report.dart';
 import '../screens/report_waste.dart';
+import '../services/report_api_client.dart';
 
 class WasteMapSection extends StatefulWidget {
-  final List<MapIncidentReport> reports;
-  final List<MapWasteBankItem> wasteBanks;
-  final Set<String> myReportIds;
+  final List<WasteReport> reports;
+  final List<WasteBank> wasteBanks;
+  final Set<int> myReportIds;
   final bool isStaff;
   final bool isLoading;
   final VoidCallback? onReportCreated;
-  final ValueChanged<MapIncidentReport>? onResolveReport;
-  final ValueChanged<MapIncidentReport>? onDeleteReport;
+  final ValueChanged<WasteReport>? onResolveReport;
+  final ValueChanged<WasteReport>? onDeleteReport;
 
   const WasteMapSection({
     super.key,
@@ -35,6 +39,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
   bool _showUnresolved = true;
   bool _showResolved = true;
   bool _showWasteBanks = true;
+  bool _hasAutoFitted = false;
 
   String _searchQuery = '';
   final MapController _mapController = MapController();
@@ -42,7 +47,21 @@ class WasteMapSectionState extends State<WasteMapSection> {
 
   static const LatLng _defaultCenter = LatLng(-6.2088, 106.8456);
 
-  List<MapIncidentReport> get _filteredReports {
+  bool _hasValidReportCoords(WasteReport report) {
+    return report.latitude.isFinite &&
+        report.longitude.isFinite &&
+        report.latitude.abs() <= 90 &&
+        report.longitude.abs() <= 180;
+  }
+
+  bool _hasValidBankCoords(WasteBank bank) {
+    return bank.latitude.isFinite &&
+        bank.longitude.isFinite &&
+        bank.latitude.abs() <= 90 &&
+        bank.longitude.abs() <= 180;
+  }
+
+  List<WasteReport> get _filteredReports {
     if (_searchQuery.isEmpty) return widget.reports;
     return widget.reports.where((r) {
       return r.title.toLowerCase().contains(_searchQuery) ||
@@ -61,17 +80,32 @@ class WasteMapSectionState extends State<WasteMapSection> {
   }
 
   @override
+  void didUpdateWidget(covariant WasteMapSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final hasMarkers =
+        widget.reports.isNotEmpty || widget.wasteBanks.isNotEmpty;
+    if (!_hasAutoFitted && hasMarkers) {
+      _hasAutoFitted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) fitMapToMarkers();
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     _mapController.dispose();
     super.dispose();
   }
 
-  void fitMapToReports() {
-    final points = widget.reports
-        .where((r) => r.hasValidCoordinates)
-        .map((r) => LatLng(r.latitude!, r.longitude!))
-        .toList();
+  void fitMapToMarkers() {
+    final points = <LatLng>[
+      for (final r in widget.reports)
+        if (_hasValidReportCoords(r)) LatLng(r.latitude, r.longitude),
+      for (final b in widget.wasteBanks)
+        if (_hasValidBankCoords(b)) LatLng(b.latitude, b.longitude),
+    ];
 
     if (points.isEmpty) {
       _mapController.move(_defaultCenter, 13.0);
@@ -90,8 +124,8 @@ class WasteMapSectionState extends State<WasteMapSection> {
     }
   }
 
-  void focusReportOnMap(MapIncidentReport report) {
-    if (!report.hasValidCoordinates) return;
+  void focusReportOnMap(WasteReport report) {
+    if (!_hasValidReportCoords(report)) return;
 
     setState(() {
       if (report.isResolved && !_showResolved) {
@@ -101,7 +135,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
       }
     });
 
-    _mapController.move(LatLng(report.latitude!, report.longitude!), 17.0);
+    _mapController.move(LatLng(report.latitude, report.longitude), 17.0);
     _showReportPopupSheet(report);
   }
 
@@ -109,15 +143,15 @@ class WasteMapSectionState extends State<WasteMapSection> {
     final markers = <Marker>[];
 
     for (final report in _filteredReports) {
-      if (!report.hasValidCoordinates) continue;
+      if (!_hasValidReportCoords(report)) continue;
       if (report.isResolved && !_showResolved) continue;
       if (!report.isResolved && !_showUnresolved) continue;
 
       markers.add(
         Marker(
-          point: LatLng(report.latitude!, report.longitude!),
-          width: 32,
-          height: 44,
+          point: LatLng(report.latitude, report.longitude),
+          width: 25,
+          height: 41,
           alignment: Alignment.topCenter,
           child: GestureDetector(
             onTap: () => _showReportPopupSheet(report),
@@ -133,12 +167,12 @@ class WasteMapSectionState extends State<WasteMapSection> {
 
     if (_showWasteBanks) {
       for (final bank in widget.wasteBanks) {
-        if (!bank.hasValidCoordinates) continue;
+        if (!_hasValidBankCoords(bank)) continue;
         markers.add(
           Marker(
-            point: LatLng(bank.latitude!, bank.longitude!),
-            width: 34,
-            height: 46,
+            point: LatLng(bank.latitude, bank.longitude),
+            width: 28,
+            height: 42,
             alignment: Alignment.topCenter,
             child: GestureDetector(
               onTap: () => _showWasteBankPopupSheet(bank),
@@ -284,7 +318,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
                       TileLayer(
                         urlTemplate:
                             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.wastewhistle.app',
+                        userAgentPackageName: 'com.wastewhistle.mobile',
                       ),
                       MarkerLayer(markers: _buildMapMarkers()),
                     ],
@@ -348,7 +382,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
                           ),
                           _buildMapControlButton(
                             Icons.my_location_rounded,
-                            fitMapToReports,
+                            fitMapToMarkers,
                           ),
                         ],
                       ),
@@ -467,9 +501,72 @@ class WasteMapSectionState extends State<WasteMapSection> {
     );
   }
 
-  void _showReportPopupSheet(MapIncidentReport report) {
-    final canManage =
-        widget.isStaff || widget.myReportIds.contains(report.id.toString());
+  void _showReportPhotoDialog(WasteReport report) {
+    final photoFuture = ReportApiClient.shared.getReportPhoto(report.id);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          report.title,
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            color: const Color(0xFF101F19),
+          ),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420, maxHeight: 340),
+          child: FutureBuilder(
+            future: photoFuture,
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Text(
+                  snap.error.toString(),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    color: const Color(0xFFDC2626),
+                  ),
+                );
+              }
+              if (!snap.hasData) {
+                return const SizedBox(
+                  height: 80,
+                  child: Center(
+                    child: CircularProgressIndicator(color: Color(0xFF006C49)),
+                  ),
+                );
+              }
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: InteractiveViewer(
+                  child: Image.memory(snap.requireData, fit: BoxFit.contain),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'Tutup',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF006C49),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+void _showReportPopupSheet(WasteReport report) {
+    final canManage = widget.isStaff ||
+        report.isMine ||
+        widget.myReportIds.contains(report.id);
 
     showModalBottomSheet(
       context: context,
@@ -521,14 +618,24 @@ class WasteMapSectionState extends State<WasteMapSection> {
                       ),
                     ),
                     const Spacer(),
-                    if (report.formattedDate.isNotEmpty)
-                      Text(
-                        '📅 ${report.formattedDate}',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          color: const Color(0xFF64766D),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 12,
+                          color: Color(0xFF64766D),
                         ),
-                      ),
+                        const SizedBox(width: 4),
+                        Text(
+                          report.dateLabel,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: const Color(0xFF64766D),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -553,32 +660,75 @@ class WasteMapSectionState extends State<WasteMapSection> {
                 ),
                 if (report.locationNote.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    '📍 Patokan: ${report.locationNote}',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontStyle: FontStyle.italic,
-                      color: const Color(0xFF64766D),
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.signpost_outlined,
+                        size: 14,
+                        color: Color(0xFF64766D),
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          'Patokan: ${report.locationNote}',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                            color: const Color(0xFF64766D),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-                if (report.hasValidCoordinates) ...[
+                if (_hasValidReportCoords(report)) ...[
                   const SizedBox(height: 10),
                   const Divider(height: 1, color: Color(0xFFE2EDE6)),
                   const SizedBox(height: 8),
-                  Text(
-                    'Koordinat: ${report.latitude!.toStringAsFixed(5)}, ${report.longitude!.toStringAsFixed(5)}',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF115D3F),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: Color(0xFF115D3F),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${report.latitude.toStringAsFixed(5)}, ${report.longitude.toStringAsFixed(5)}',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF115D3F),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (report.hasPhoto) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _showReportPhotoDialog(report);
+                    },
+                    icon: const Icon(Icons.image_outlined, size: 16),
+                    label: const Text('Lihat Foto'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0C4A35),
+                      side: const BorderSide(color: Color(0xFFE2EDE6)),
+                      shape: const StadiumBorder(),
+                      textStyle: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                 ],
                 if (!report.isResolved &&
                     canManage &&
                     widget.onResolveReport != null) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   ElevatedButton.icon(
                     onPressed: () {
                       Navigator.pop(ctx);
@@ -627,7 +777,10 @@ class WasteMapSectionState extends State<WasteMapSection> {
     );
   }
 
-  void _showWasteBankPopupSheet(MapWasteBankItem bank) {
+  void _showWasteBankPopupSheet(WasteBank bank) {
+    final contactNumber = bank.contactNumber;
+    final email = bank.email;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -684,31 +837,64 @@ class WasteMapSectionState extends State<WasteMapSection> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  '📍 ${bank.address.isNotEmpty ? bank.address : '-'}',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12.5,
-                    color: const Color(0xFF6D8076),
-                  ),
-                ),
-                if (bank.contactNumber.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '📞 ${bank.contactNumber}',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      color: const Color(0xFF6D8076),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 14,
+                      color: Color(0xFF6D8076),
                     ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        bank.address.isNotEmpty ? bank.address : '-',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          color: const Color(0xFF6D8076),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (contactNumber != null && contactNumber.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 14,
+                        color: Color(0xFF6D8076),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        contactNumber,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          color: const Color(0xFF6D8076),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-                if (bank.email.isNotEmpty) ...[
+                if (email != null && email.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    '✉️ ${bank.email}',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      color: const Color(0xFF6D8076),
-                    ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.mail_outline_rounded,
+                        size: 14,
+                        color: Color(0xFF6D8076),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        email,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          color: const Color(0xFF6D8076),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],
@@ -727,104 +913,38 @@ class _MapPinIcon extends StatelessWidget {
 
   const _MapPinIcon({required this.type});
 
+  static const _unresolvedPinSvg = '''
+<svg width="25" height="41" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24c0-6.63-5.37-12-12-12z" fill="#DC2626"/>
+  <circle cx="12" cy="11" r="4.5" fill="#FFFFFF"/>
+</svg>
+''';
+
+  static const _resolvedPinSvg = '''
+<svg width="25" height="41" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24c0-6.63-5.37-12-12-12z" fill="#16A34A"/>
+  <circle cx="12" cy="11" r="5" fill="#FFFFFF"/>
+  <path d="M9.8 11L11.2 12.4L14.2 9.4" stroke="#16A34A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+''';
+
+  static const _wasteBankPinSvg = '''
+<svg width="28" height="42" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24c0-6.63-5.37-12-12-12z" fill="#2563EB"/>
+  <circle cx="12" cy="11" r="7.5" fill="#FFFFFF"/>
+  <path d="M12 6.5L6.5 9.5V10.5H17.5V9.5L12 6.5ZM8 11.5H9.5V14.5H8V11.5ZM11.25 11.5H12.75V14.5H11.25V11.5ZM14.5 11.5H16V14.5H14.5V11.5ZM6 15.5V16.5H18V15.5H6Z" fill="#2563EB"/>
+</svg>
+''';
+
   @override
   Widget build(BuildContext context) {
-    final Color pinColor;
-    final IconData? innerIcon;
-
     switch (type) {
       case _MapPinType.unresolved:
-        pinColor = const Color(0xFFDC2626);
-        innerIcon = null;
-        break;
+        return SvgPicture.string(_unresolvedPinSvg, width: 25, height: 41);
       case _MapPinType.resolved:
-        pinColor = const Color(0xFF16A34A);
-        innerIcon = Icons.check_rounded;
-        break;
+        return SvgPicture.string(_resolvedPinSvg, width: 25, height: 41);
       case _MapPinType.wasteBank:
-        pinColor = const Color(0xFF2563EB);
-        innerIcon = Icons.account_balance_rounded;
-        break;
+        return SvgPicture.string(_wasteBankPinSvg, width: 28, height: 42);
     }
-
-    return Stack(
-      alignment: Alignment.topCenter,
-      children: [
-        Icon(
-          Icons.location_on_rounded,
-          size: 42,
-          color: pinColor,
-          shadows: const [
-            Shadow(
-              color: Color(0x40000000),
-              blurRadius: 4,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        Positioned(
-          top: 9,
-          child: Container(
-            width: 14,
-            height: 14,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: innerIcon != null
-                ? Icon(innerIcon, size: 10, color: pinColor)
-                : null,
-          ),
-        ),
-      ],
-    );
   }
-}
-
-class MapIncidentReport {
-  final dynamic id;
-  final String reporterUsername;
-  final String title;
-  final String description;
-  final String locationNote;
-  final double? latitude;
-  final double? longitude;
-  final bool isResolved;
-  final String formattedDate;
-
-  const MapIncidentReport({
-    required this.id,
-    required this.reporterUsername,
-    required this.title,
-    required this.description,
-    required this.locationNote,
-    this.latitude,
-    this.longitude,
-    required this.isResolved,
-    required this.formattedDate,
-  });
-
-  bool get hasValidCoordinates => latitude != null && longitude != null;
-}
-
-class MapWasteBankItem {
-  final dynamic id;
-  final String name;
-  final String address;
-  final String contactNumber;
-  final String email;
-  final double? latitude;
-  final double? longitude;
-
-  const MapWasteBankItem({
-    required this.id,
-    required this.name,
-    required this.address,
-    required this.contactNumber,
-    required this.email,
-    this.latitude,
-    this.longitude,
-  });
-
-  bool get hasValidCoordinates => latitude != null && longitude != null;
 }
