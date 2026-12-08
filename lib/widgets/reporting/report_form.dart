@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'report_api.dart';
+import 'package:wastewhistle_mobile/models/waste_report.dart';
+import 'package:wastewhistle_mobile/services/report_api_client.dart';
+import 'package:wastewhistle_mobile/widgets/bottom_navigation.dart';
 import 'report_map.dart';
 import 'report_photo.dart';
 
@@ -74,6 +76,18 @@ class ReportBanner extends StatelessWidget {
                     horizontal: 10,
                     vertical: 4,
                   ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xffdcf3e4),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '+10 Eco-Points',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: const Color(0xff0c4a35),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
+                  ),
                 ),
               ],
             ],
@@ -113,7 +127,7 @@ class ReportEditor extends StatefulWidget {
     this.report,
   });
 
-  final ReportApi api;
+  final ReportApiClient api;
   final WasteReport? report;
   final int tabIndex;
 
@@ -146,7 +160,7 @@ class _ReportEditorState extends State<ReportEditor> {
     if (old != null) {
       title.text = old.title;
       description.text = old.description;
-      note.text = old.note;
+      note.text = old.locationNote;
       setPin(old.latitude, old.longitude);
     }
     title.addListener(_onTextChanged);
@@ -406,7 +420,7 @@ class _ReportEditorState extends State<ReportEditor> {
     });
 
     try {
-      await widget.api.save({
+      final payload = <String, dynamic>{
         'title': title.text.trim(),
         'description': description.text.trim(),
         'location_note': note.text.trim(),
@@ -415,17 +429,23 @@ class _ReportEditorState extends State<ReportEditor> {
         if (!editing) 'submission_id': submissionId,
         if (selectedPhoto != null) 'photo': base64Encode(selectedPhoto!),
         if (editing && removePhoto) 'photo': null,
-      }, id: widget.report?.id);
+      };
+
+      if (editing) {
+        await widget.api.updateReport(widget.report!.id, payload);
+      } else {
+        await widget.api.createReport(payload);
+      }
 
       if (mounted) {
         leaving = true;
         Navigator.of(context).pop(true);
       }
-    } on ReportError catch (e) {
+    } on ReportApiException catch (e) {
       if (mounted) {
         setState(() {
-          conflict = e.status == 409 && !editing;
-          error = e.status == 401
+          conflict = e.statusCode == 409 && !editing;
+          error = e.statusCode == 401
               ? 'Sesi berakhir. Kembali ke Laporan Saya untuk masuk lagi.'
               : e.message;
         });
@@ -1025,6 +1045,10 @@ class _ReportEditorState extends State<ReportEditor> {
         ),
         bottomNavigationBar: IgnorePointer(
           ignoring: locked,
+          child: AppBottomNavigation(
+            currentIndex: widget.tabIndex,
+            onTap: (i) => Navigator.pop(context, i),
+          ),
         ),
         body: SafeArea(
           child: AbsorbPointer(

@@ -39,8 +39,9 @@ class ApiClient {
     _ensureSuccess(response);
     final body = jsonDecode(response.body);
     if (body is List) return body;
-    if (body is Map<String, dynamic> && body['results'] is List)
-      return body['results'] as List;
+    if (body is Map<String, dynamic> && body['results'] is List){
+        return body['results'] as List;
+    }
     throw const FormatException('Unexpected list response from education API.');
   }
 

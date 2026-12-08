@@ -1,25 +1,27 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../reporting/report_api.dart';
-import '../reporting/report_form.dart';
+import '../models/waste_report.dart';
+import '../widgets/reporting/report_form.dart';
 import '../services/auth_state.dart';
+import '../services/report_api_client.dart';
 import '../widgets/auth_guard.dart';
 
 class ReportWastePage extends StatefulWidget {
   const ReportWastePage({super.key, this.tabIndex = 0, this.api});
   final int tabIndex;
-  final ReportApi? api;
+  final ReportApiClient? api;
 
   @override
   State<ReportWastePage> createState() => _ReportWastePageState();
 }
 
 class _ReportWastePageState extends State<ReportWastePage> {
-  late final ReportApi api = widget.api ?? ReportApi.shared;
+  late final ReportApiClient api = widget.api ?? ReportApiClient.shared;
   List<WasteReport>? rows;
   String? error;
   bool busy = false, shared = false;
@@ -53,13 +55,13 @@ class _ReportWastePageState extends State<ReportWastePage> {
 
   Future<void> failure(Object e) async {
     if (!mounted) return;
-    if (e is ReportError && e.status == 401) {
+    if (e is ReportApiException && e.statusCode == 401) {
       api.signOut();
       await context.read<AuthState>().logout();
       if (!mounted) return;
     }
     setState(() {
-      error = e is ReportError
+      error = e is ReportApiException
           ? e.message
           : 'Respons server tidak dapat dibaca.';
       if (!api.signedIn) {
@@ -76,7 +78,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
       error = null;
     });
     try {
-      final items = await api.reports(shared: shared);
+      final items = await api.getReports(shared: shared);
       if (mounted) {
         setState(() {
           rows = items;
@@ -194,9 +196,9 @@ class _ReportWastePageState extends State<ReportWastePage> {
     });
     try {
       if (remove) {
-        await api.delete(item.id);
+        await api.deleteReport(item.id);
       } else {
-        await api.resolve(item.id);
+        await api.resolveReport(item.id);
       }
       if (mounted) await load();
     } catch (e) {
@@ -207,7 +209,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
   }
 
   Future<void> viewPhoto(WasteReport item) async {
-    final photo = api.photo(item.id);
+    final photo = api.getReportPhoto(item.id);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -462,10 +464,10 @@ class _ReportWastePageState extends State<ReportWastePage> {
   }
 
   Widget card(WasteReport item) {
-    final hasActions = (item.hasPhoto && (item.mine || api.canModerate)) ||
-        item.mine ||
-        (!item.resolved && (item.mine || api.canModerate)) ||
-        (item.mine || api.canModerate);
+    final hasActions = (item.hasPhoto && (item.isMine || api.canModerate)) ||
+        item.isMine ||
+        (!item.isResolved && (item.isMine || api.canModerate)) ||
+        (item.isMine || api.canModerate);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -489,17 +491,17 @@ class _ReportWastePageState extends State<ReportWastePage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: item.resolved
+                  color: item.isResolved
                       ? const Color(0xffdcf3e4)
                       : const Color(0xfffef3c7),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  item.resolved ? 'Selesai' : 'Belum selesai',
+                  item.isResolved ? 'Selesai' : 'Belum selesai',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
-                    color: item.resolved
+                    color: item.isResolved
                         ? const Color(0xff0c4a35)
                         : const Color(0xffb45309),
                   ),
@@ -566,7 +568,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
                   ],
                 ),
               ),
-              if (item.note.isNotEmpty)
+              if (item.locationNote.isNotEmpty)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -586,7 +588,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          item.note,
+                          item.locationNote,
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -608,19 +610,19 @@ class _ReportWastePageState extends State<ReportWastePage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                if (item.hasPhoto && (item.mine || api.canModerate))
+                if (item.hasPhoto && (item.isMine || api.canModerate))
                   _actionChip(
                     icon: Icons.image_outlined,
                     label: 'Foto',
                     onTap: () => viewPhoto(item),
                   ),
-                if (item.mine)
+                if (item.isMine)
                   _actionChip(
                     icon: Icons.edit_outlined,
                     label: 'Edit',
                     onTap: () => editor(item),
                   ),
-                if (!item.resolved && (item.mine || api.canModerate))
+                if (!item.isResolved && (item.isMine || api.canModerate))
                   _actionChip(
                     icon: Icons.check_circle_outline_rounded,
                     label: 'Selesai',
@@ -628,7 +630,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
                     border: const Color(0xffc4e8d3),
                     onTap: () => change(item, remove: false),
                   ),
-                if (item.mine || api.canModerate)
+                if (item.isMine || api.canModerate)
                   _actionChip(
                     icon: Icons.delete_outline_rounded,
                     label: 'Hapus',
