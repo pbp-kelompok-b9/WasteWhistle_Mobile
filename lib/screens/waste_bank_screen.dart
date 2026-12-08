@@ -64,7 +64,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
         onRefresh: _reload,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+          padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
           child: FutureBuilder<List<WasteBank>>(
             future: _wastebanksFuture,
             builder: (context, snapshot) {
@@ -73,11 +73,11 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildHero(wastebankCount: wastebanks?.length),
-                  const SizedBox(height: 12),
-                  _buildRegistrationBanner(),
-                  const SizedBox(height: 10),
-                  _buildSearch(),
                   const SizedBox(height: 14),
+                  _buildRegistrationBanner(),
+                  const SizedBox(height: 14),
+                  _buildSearch(),
+                  const SizedBox(height: 20),
                   Text(
                     'Daftar Bank Sampah',
                     style: GoogleFonts.plusJakartaSans(
@@ -86,7 +86,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 16),
                   _buildWasteBanks(snapshot),
                 ],
               );
@@ -132,7 +132,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
               ? 'Belum ada bank sampah yang tersedia.'
               : 'Bank sampah tidak ditemukan.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(fontSize: 14, color: _muted),
+          style: TextStyle(fontSize: 14, color: _muted),
         ),
       );
     }
@@ -142,7 +142,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
       children: filteredBanks
           .map(
             (bank) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 16),
               child: _buildBankCard(bank),
             ),
           )
@@ -189,83 +189,13 @@ class _WasteBankPageState extends State<WasteBankPage> {
   Widget _buildHero({int? wastebankCount}) {
     final subtitle = wastebankCount == null
         ? 'Direktori bank sampah dari API'
-        : '$wastebankCount Unit Aktif di Wilayahmu';
+        : '$wastebankCount unit aktif di wilayahmu';
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 11),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF07865F), Color(0xFF006148), Color(0xFF004B3A)],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x26002115),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.travel_explore,
-                  color: Color(0xFFB9F6DA),
-                  size: 11,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'DIREKTORI BANK SAMPAH',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFFD2F6E7),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Bank Sampah Terdekat',
-            style: GoogleFonts.plusJakartaSans(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.55,
-              height: 1.25,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Row(
-            children: [
-              const Icon(Icons.location_on, color: Color(0xFF8BE3BE), size: 12),
-              const SizedBox(width: 3),
-              Text(
-                subtitle,
-                style: GoogleFonts.inter(
-                  color: const Color(0xFFC9F2E0),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return PageHero(
+      caption: 'Direktori Bank Sampah',
+      title: 'Bank Sampah Terdekat',
+      subtitle: subtitle,
+      icon: Icons.location_on,
     );
   }
 
@@ -411,7 +341,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 Text(
                   'Punya info bank sampah baru?',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: _ink,
                   ),
@@ -420,14 +350,14 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 Text(
                   'Bantu peta lingkungan kita tetap lengkap',
                   style: GoogleFonts.inter(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: const Color(0xFF42534D),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 10),
           Material(
             color: _green,
             borderRadius: BorderRadius.circular(99),
@@ -443,7 +373,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                   '+ Daftar',
                   style: GoogleFonts.inter(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
