@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -25,6 +26,9 @@ class ReportMap extends StatefulWidget {
 class _ReportMapState extends State<ReportMap> {
   static const LatLng _defaultCenter = LatLng(-6.2088, 106.8456);
   late final MapController _mapController;
+
+  LatLng? _currentLocation;
+  bool _locating = false;
 
   @override
   void initState() {
@@ -56,6 +60,59 @@ class _ReportMapState extends State<ReportMap> {
     widget.onPick(center.latitude, center.longitude);
   }
 
+  Future<void> _goToCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _showLocationMessage('Aktifkan layanan lokasi (GPS) perangkat Anda.');
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        _showLocationMessage('Izin lokasi ditolak.');
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+
+      final point = LatLng(position.latitude, position.longitude);
+      setState(() => _currentLocation = point);
+      _mapController.move(point, 17);
+      widget.onPick(point.latitude, point.longitude);
+    } catch (_) {
+      _showLocationMessage('Gagal mendapatkan lokasi saat ini.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _showLocationMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.plusJakartaSans(fontSize: 12),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _mapController.dispose();
@@ -67,13 +124,10 @@ class _ReportMapState extends State<ReportMap> {
     final hasPin = widget.lat != null && widget.lon != null;
     final initialCenter =
         hasPin ? LatLng(widget.lat!, widget.lon!) : _defaultCenter;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final mapHeight = widget.height ?? (screenWidth >= 760 ? 320.0 : 230.0);
 
-    return ClipRRect(
+    final mapContent = ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        height: mapHeight,
         decoration: BoxDecoration(
           color: const Color(0xFFE4EDE9),
           border: Border.all(color: const Color(0xFFE2EDE6)),
@@ -96,9 +150,29 @@ class _ReportMapState extends State<ReportMap> {
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.wastewhistle.mobile',
                 ),
-                if (hasPin)
-                  MarkerLayer(
-                    markers: [
+                MarkerLayer(
+                  markers: [
+                    if (_currentLocation != null)
+                      Marker(
+                        point: _currentLocation!,
+                        width: 22,
+                        height: 22,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF2563EB),
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x332563EB),
+                                blurRadius: 8,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (hasPin)
                       Marker(
                         point: LatLng(widget.lat!, widget.lon!),
                         width: 42,
@@ -106,8 +180,8 @@ class _ReportMapState extends State<ReportMap> {
                         alignment: Alignment.topCenter,
                         child: const _WastePinMarker(),
                       ),
-                    ],
-                  ),
+                  ],
+                ),
               ],
             ),
 
@@ -189,7 +263,7 @@ class _ReportMapState extends State<ReportMap> {
               ),
             ),
 
-            // Top-right zoom controls
+            // Top-right zoom & current-location controls
             Positioned(
               right: 10,
               top: 10,
@@ -224,6 +298,29 @@ class _ReportMapState extends State<ReportMap> {
                       tooltip: 'Perkecil',
                       onTap: () => _zoomBy(-1),
                     ),
+                    Container(
+                      height: 1,
+                      width: 24,
+                      color: const Color(0xFFE2EDE6),
+                    ),
+                    if (_locating)
+                      const SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: Padding(
+                          padding: EdgeInsets.all(9),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFF006C49),
+                          ),
+                        ),
+                      )
+                    else
+                      _MapControlButton(
+                        icon: Icons.my_location_rounded,
+                        tooltip: 'Lokasi saat ini',
+                        onTap: _goToCurrentLocation,
+                      ),
                   ],
                 ),
               ),
@@ -295,6 +392,15 @@ class _ReportMapState extends State<ReportMap> {
           ],
         ),
       ),
+    );
+
+    if (widget.height != null) {
+      return SizedBox(height: widget.height, child: mapContent);
+    }
+
+    return AspectRatio(
+      aspectRatio: 1,
+      child: mapContent,
     );
   }
 }

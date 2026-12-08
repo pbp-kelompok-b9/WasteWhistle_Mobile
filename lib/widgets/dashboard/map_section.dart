@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -40,6 +41,9 @@ class WasteMapSectionState extends State<WasteMapSection> {
   bool _showResolved = true;
   bool _showWasteBanks = true;
   bool _hasAutoFitted = false;
+
+  LatLng? _currentLocation;
+  bool _locating = false;
 
   String _searchQuery = '';
   final MapController _mapController = MapController();
@@ -99,6 +103,58 @@ class WasteMapSectionState extends State<WasteMapSection> {
     super.dispose();
   }
 
+  Future<void> _goToCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _showLocationSnack('Aktifkan layanan lokasi (GPS) perangkat Anda.');
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        _showLocationSnack('Izin lokasi ditolak.');
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+
+      final point = LatLng(position.latitude, position.longitude);
+      setState(() => _currentLocation = point);
+      _mapController.move(point, 16.5);
+    } catch (_) {
+      _showLocationSnack('Gagal mendapatkan lokasi saat ini.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _showLocationSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.plusJakartaSans(fontSize: 12),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void fitMapToMarkers() {
     final points = <LatLng>[
       for (final r in widget.reports)
@@ -141,6 +197,30 @@ class WasteMapSectionState extends State<WasteMapSection> {
 
   List<Marker> _buildMapMarkers() {
     final markers = <Marker>[];
+
+    if (_currentLocation != null) {
+      markers.add(
+        Marker(
+          point: _currentLocation!,
+          width: 22,
+          height: 22,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFF2563EB),
+              border: Border.all(color: Colors.white, width: 3),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x332563EB),
+                  blurRadius: 8,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     for (final report in _filteredReports) {
       if (!_hasValidReportCoords(report)) continue;
@@ -355,8 +435,8 @@ class WasteMapSectionState extends State<WasteMapSection> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildMapControlButton(Icons.add_rounded, () {
-                            final nextZoom =
-                                (_mapController.camera.zoom + 1).clamp(5.0, 20.0);
+                            final nextZoom = (_mapController.camera.zoom + 1)
+                                .clamp(5.0, 20.0);
                             _mapController.move(
                               _mapController.camera.center,
                               nextZoom,
@@ -368,8 +448,8 @@ class WasteMapSectionState extends State<WasteMapSection> {
                             color: Color(0xFFF0F4F2),
                           ),
                           _buildMapControlButton(Icons.remove_rounded, () {
-                            final nextZoom =
-                                (_mapController.camera.zoom - 1).clamp(5.0, 20.0);
+                            final nextZoom = (_mapController.camera.zoom - 1)
+                                .clamp(5.0, 20.0);
                             _mapController.move(
                               _mapController.camera.center,
                               nextZoom,
@@ -380,8 +460,30 @@ class WasteMapSectionState extends State<WasteMapSection> {
                             thickness: 1,
                             color: Color(0xFFF0F4F2),
                           ),
+                          if (_locating)
+                            const SizedBox(
+                              width: 34,
+                              height: 34,
+                              child: Padding(
+                                padding: EdgeInsets.all(9),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF006C49),
+                                ),
+                              ),
+                            )
+                          else
+                            _buildMapControlButton(
+                              Icons.my_location_rounded,
+                              _goToCurrentLocation,
+                            ),
+                          const Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: Color(0xFFF0F4F2),
+                          ),
                           _buildMapControlButton(
-                            Icons.my_location_rounded,
+                            Icons.zoom_out_map_rounded,
                             fitMapToMarkers,
                           ),
                         ],
@@ -563,7 +665,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
     );
   }
 
-void _showReportPopupSheet(WasteReport report) {
+  void _showReportPopupSheet(WasteReport report) {
     final canManage = widget.isStaff ||
         report.isMine ||
         widget.myReportIds.contains(report.id);
