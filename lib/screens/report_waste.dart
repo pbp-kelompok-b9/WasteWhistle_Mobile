@@ -702,7 +702,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
               children: [
-                const ReportBanner('Laporan Saya', caption: 'PELAPORAN SAMPAH'),
+                const ReportBanner('Laporan Saya', caption: 'PELAPORAN SAMPAH', subtitle: 'Temukan sampah di sekitarmu? Buat laporan baru dan lihat kembali laporan yang pernah kamu buat di sini'),
                 const SizedBox(height: 14),
                 if (error != null)
                   Semantics(
