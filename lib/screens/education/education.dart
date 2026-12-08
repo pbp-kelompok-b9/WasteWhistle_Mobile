@@ -1,4 +1,5 @@
 import 'package:flip_card/flip_card.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/link.dart';
@@ -534,12 +535,43 @@ class _EducationPageState extends State<EducationPage> {
           onAdd: canManage ? () => _openForm(const WasteGuideFormPage()) : null,
         ),
         const SizedBox(height: 16),
-        TextField(
-          onChanged: (value) => setState(() => _search = value.trim()),
-          decoration: InputDecoration(
-            hintText: 'Cari berdasarkan nama sampah...',
-            prefixIcon: const Icon(Icons.search, size: 20),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: _border),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D002115),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                size: 17,
+                color: Color(0xFF42534D),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  onChanged: (value) => setState(() => _search = value.trim()),
+                  style: GoogleFonts.inter(fontSize: 14, color: _ink),
+                  decoration: InputDecoration(
+                    hintText: 'Cari berdasarkan nama sampah...',
+                    hintStyle: TextStyle(fontSize: 13, color: _muted),
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
