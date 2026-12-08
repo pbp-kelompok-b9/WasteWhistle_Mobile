@@ -8,9 +8,11 @@ import '../models/waste_report.dart';
 import '../services/auth_state.dart';
 import '../services/directory_api_client.dart';
 import '../services/report_api_client.dart';
+import '../services/rewards_api.dart' show RewardsApi;
 import '../widgets/bottom_navigation.dart';
 import '../widgets/comment_section.dart';
 import '../widgets/map_section.dart';
+import '../widgets/rewards/rewards_style.dart';
 import '../widgets/stat_card.dart';
 import 'education/education.dart';
 import 'login_screen.dart';
@@ -43,10 +45,12 @@ class _MyHomePageState extends State<MyHomePage> {
       GlobalKey<WasteMapSectionState>();
 
   final ApiClient _directoryApi = ApiClient();
+  final RewardsApi _rewardsApi = RewardsApi();
 
   List<WasteReport> _allReports = [];
   List<WasteReport> _myReports = [];
   List<WasteBank> _wasteBanks = [];
+  int _userPoints = 0;
   bool _loadingMapData = false;
 
   @override
@@ -78,18 +82,23 @@ class _MyHomePageState extends State<MyHomePage> {
         .getReports(shared: true)
         .catchError((_) => <WasteReport>[]);
     final myReportsFuture = reportApi.signedIn
-        ? reportApi
-            .getReports(shared: false)
-            .catchError((_) => <WasteReport>[])
+        ? reportApi.getReports(shared: false).catchError((_) => <WasteReport>[])
         : Future.value(<WasteReport>[]);
-    final banksFuture = _directoryApi
-        .getWasteBanks()
-        .catchError((_) => <WasteBank>[]);
+    final banksFuture = _directoryApi.getWasteBanks().catchError(
+      (_) => <WasteBank>[],
+    );
+    final pointsFuture = auth.token == null
+        ? Future<int>.value(0)
+        : _rewardsApi
+              .getMyRewards(token: auth.token)
+              .then((summary) => summary.totalPoin)
+              .catchError((_) => 0);
 
     final results = await Future.wait([
       allReportsFuture,
       myReportsFuture,
       banksFuture,
+      pointsFuture,
     ]);
 
     if (!mounted) return;
@@ -97,6 +106,7 @@ class _MyHomePageState extends State<MyHomePage> {
       _allReports = results[0] as List<WasteReport>;
       _myReports = results[1] as List<WasteReport>;
       _wasteBanks = results[2] as List<WasteBank>;
+      _userPoints = results[3] as int;
       _loadingMapData = false;
     });
   }
@@ -156,9 +166,8 @@ class _MyHomePageState extends State<MyHomePage> {
       await _loadDashboardMapData();
     } on ReportApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -217,9 +226,8 @@ class _MyHomePageState extends State<MyHomePage> {
       await _loadDashboardMapData();
     } on ReportApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -257,10 +265,7 @@ class _MyHomePageState extends State<MyHomePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: const Color(0xFFE2EDE6),
-                width: 1,
-              ),
+              border: Border.all(color: const Color(0xFFE2EDE6), width: 1),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x12002115),
@@ -285,6 +290,7 @@ class _MyHomePageState extends State<MyHomePage> {
             wasteBankCount: _wasteBanks.length.toString(),
             trashPointCount: _allReports.length.toString(),
             myReportsCount: _myReports.length.toString(),
+            userPoints: formatPoints(_userPoints),
           ),
           const SizedBox(height: 16),
           WasteMapSection(
@@ -345,10 +351,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   child: Text(
                     'Waste Whistle',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -383,13 +386,16 @@ class _MyHomePageState extends State<MyHomePage> {
         backgroundColor: Theme.of(context).colorScheme.secondary,
         foregroundColor: Colors.black,
       ),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
+      body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: AppBottomNavigation(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: (index) {
+          final wasHome = _currentIndex == 0;
+          setState(() => _currentIndex = index);
+          if (index == 0 && !wasHome) {
+            _loadDashboardMapData();
+          }
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
