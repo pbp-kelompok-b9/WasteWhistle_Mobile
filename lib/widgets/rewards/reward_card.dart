@@ -241,7 +241,7 @@ class RewardCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 15,
               height: 1.2,
               fontWeight: FontWeight.w800,
               color: RewardsColors.ink,
@@ -360,7 +360,7 @@ class RewardCard extends StatelessWidget {
                         color: Colors.white,
                       ),
                     )
-                  : Text(buttonLabel),
+                  : Text(buttonLabel, style: TextStyle(fontSize: 13)),
             ),
           ),
         ],

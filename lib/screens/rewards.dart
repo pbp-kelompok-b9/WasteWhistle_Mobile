@@ -456,7 +456,7 @@ class _RewardsPageState extends State<RewardsPage> {
                     child: FilledButton.icon(
                       onPressed: () => _openRewardForm(),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Tambah Hadiah'),
+                      label: const Text('Tambah Hadiah', style: TextStyle(fontSize: 13)),
                       style: FilledButton.styleFrom(
                         backgroundColor: RewardsColors.green700,
                         foregroundColor: Colors.white,
