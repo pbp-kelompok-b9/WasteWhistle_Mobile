@@ -704,6 +704,7 @@ class _EducationPageState extends State<EducationPage> {
                                 _openForm(MythOrFactFormPage(item: item)),
                             onDelete: () =>
                                 _delete('myths-facts', item.id, item.statement),
+                            transparentBackground: true,
                           ),
                         ),
                       ),
@@ -784,48 +785,47 @@ class _EducationPageState extends State<EducationPage> {
   Widget _itemActions({
     required VoidCallback onEdit,
     required VoidCallback onDelete,
+    bool transparentBackground = false,
   }) {
-    final buttonWidth = MediaQuery.sizeOf(context).width < 600 ? 24.0 : 28.0;
-
-    Widget button({
-      required String label,
-      required IconData icon,
-      required Color color,
-      required VoidCallback onPressed,
-    }) => Tooltip(
-      message: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            width: buttonWidth,
-            height: 32,
-            child: Center(child: Icon(icon, size: 16, color: color)),
-          ),
-        ),
-      ),
-    );
-
     return Padding(
       padding: const EdgeInsets.only(left: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          button(
-            label: 'Edit',
-            icon: Icons.edit_outlined,
-            color: _green,
-            onPressed: onEdit,
-          ),
-          button(
-            label: 'Hapus',
-            icon: Icons.delete_outline,
-            color: Colors.redAccent,
-            onPressed: onDelete,
-          ),
-        ],
+      child: Material(
+        color: transparentBackground ? Colors.transparent : Colors.white,
+        shape: const CircleBorder(),
+        child: PopupMenuButton<String>(
+          tooltip: 'Kelola konten',
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.more_horiz, size: 19, color: _green),
+          onSelected: (value) {
+            if (value == 'edit') {
+              onEdit();
+            } else if (value == 'delete') {
+              onDelete();
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: 'edit',
+              child: Row(
+                children: [
+                  Icon(Icons.edit_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Edit'),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              child: Row(
+                children: [
+                  Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                  SizedBox(width: 8),
+                  Text('Hapus', style: TextStyle(color: Colors.redAccent)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

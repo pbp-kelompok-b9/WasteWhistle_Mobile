@@ -123,69 +123,71 @@ Widget educationFormSubmitButton({
   required VoidCallback? onPressed,
   required VoidCallback onCancel,
   required String label,
-}) => Container(
-  padding: const EdgeInsets.all(16),
-  decoration: BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: const Color(0xffe2ede6)),
-  ),
-  child: Row(
-    children: [
-      Expanded(
-        child: OutlinedButton(
-          onPressed: saving ? null : onCancel,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xff64766d),
-            side: const BorderSide(color: Color(0xffe2ede6)),
-            shape: const StadiumBorder(),
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-          ),
-          child: Text(
-            'Batal',
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+}) {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xffe2ede6)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          flex: 2,
+          child: OutlinedButton(
+            onPressed: saving ? null : onCancel,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xff64766d),
+              side: const BorderSide(color: Color(0xffe2ede6)),
+              shape: const StadiumBorder(),
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
             ),
           ),
         ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: FilledButton.icon(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: reportGreen,
-            foregroundColor: Colors.white,
-            shape: const StadiumBorder(),
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-          ),
-          icon: saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.save_outlined, size: 18),
-          label: Text(
-            saving ? 'Menyimpan...' : label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 3,
+          child: FilledButton.icon(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              backgroundColor: reportGreen,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            icon: saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.save_outlined, size: 18),
+            label: Text(
+              saving ? 'Menyimpan...' : label,
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
             ),
           ),
         ),
-      ),
-    ],
-  ),
-);
+      ],
+    ),
+  );
+}
 
 Scaffold educationFormScaffold({required Widget body}) => Scaffold(
   backgroundColor: appBackgroundColor,

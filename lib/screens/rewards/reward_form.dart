@@ -130,8 +130,7 @@ class _RewardFormPageState extends State<RewardFormPage> {
           heroSubtitle: 'Lengkapi detail hadiah yang dapat ditukar pengguna',
           sectionIcon: Icons.redeem_outlined,
           sectionTitle: 'Informasi Hadiah',
-          sectionSubtitle:
-              'Atur detail, kategori, harga poin, dan stok hadiah',
+          sectionSubtitle: 'Atur detail, kategori, harga poin, dan stok hadiah',
           fields: [
             _field(
               controller: _nama,
