@@ -4,10 +4,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../models/waste_bank.dart';
-import '../models/waste_report.dart';
-import '../screens/report_waste.dart';
-import '../services/report_api_client.dart';
+import 'package:wastewhistle_mobile/models/waste_bank.dart';
+import 'package:wastewhistle_mobile/models/waste_report.dart';
+import 'package:wastewhistle_mobile/screens/report_waste.dart';
+import 'package:wastewhistle_mobile/services/report_api_client.dart';
 
 class WasteMapSection extends StatefulWidget {
   final List<WasteReport> reports;
