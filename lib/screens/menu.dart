@@ -10,10 +10,13 @@ import '../services/directory_api_client.dart';
 import '../services/report_api_client.dart';
 import '../services/rewards_api.dart' show RewardsApi;
 import '../widgets/bottom_navigation.dart';
-import '../widgets/comment_section.dart';
-import '../widgets/map_section.dart';
+
+import '../widgets/dashboard/comment_section.dart';
+import '../widgets/dashboard/map_section.dart';
+import '../widgets/dashboard/stat_card.dart';
+import '../widgets/dashboard/report_list_section.dart';
+
 import '../widgets/rewards/rewards_style.dart';
-import '../widgets/stat_card.dart';
 import 'education/education.dart';
 import 'login_screen.dart';
 import 'report_waste.dart';
@@ -251,66 +254,100 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  Widget _buildHomeTab(String activeUsername, bool isStaff) {
+Widget _buildHomeTab(String activeUsername, bool isStaff) {
+    final myReportIds = _myReports.map((r) => r.id).toSet();
+
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: _handleRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2EDE6), width: 1),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x12002115),
-                  blurRadius: 12,
-                  spreadRadius: 1,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Text(
-              '${_getGreeting()}, $activeUsername!',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 25,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-                color: const Color(0xFF101F19),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          DashboardStatCard(
-            wasteBankCount: _wasteBanks.length.toString(),
-            trashPointCount: _allReports.length.toString(),
-            myReportsCount: _myReports.length.toString(),
-            userPoints: formatPoints(_userPoints),
-          ),
-          const SizedBox(height: 16),
-          WasteMapSection(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 900;
+
+          final mapWidget = WasteMapSection(
             key: _mapSectionKey,
             reports: _allReports,
             wasteBanks: _wasteBanks,
-            myReportIds: _myReports.map((r) => r.id).toSet(),
+            myReportIds: myReportIds,
             isStaff: isStaff,
             isLoading: _loadingMapData,
             onReportCreated: _loadDashboardMapData,
             onResolveReport: _handleResolveReport,
             onDeleteReport: _handleDeleteReport,
-          ),
-          const SizedBox(height: 20),
-          CommentSection(
-            key: _commentSectionKey,
-            username: activeUsername,
+          );
+
+          final reportListWidget = ReportListSection(
+            reports: _allReports,
+            myReportIds: myReportIds,
             isStaff: isStaff,
-          ),
-        ],
+            isLoading: _loadingMapData,
+            maxListHeight: isWide ? 470 : 360,
+            onResolveReport: _handleResolveReport,
+            onDeleteReport: _handleDeleteReport,
+          );
+
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
+            children: [
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE2EDE6), width: 1),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x12002115),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '${_getGreeting()}, $activeUsername!',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: const Color(0xFF101F19),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              DashboardStatCard(
+                wasteBankCount: _wasteBanks.length.toString(),
+                trashPointCount: _allReports.length.toString(),
+                myReportsCount: _myReports.length.toString(),
+                userPoints: formatPoints(_userPoints),
+              ),
+              const SizedBox(height: 16),
+              if (isWide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: mapWidget),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 5, child: reportListWidget),
+                  ],
+                )
+              else ...[
+                mapWidget,
+                const SizedBox(height: 16),
+                reportListWidget,
+              ],
+              const SizedBox(height: 20),
+              CommentSection(
+                key: _commentSectionKey,
+                username: activeUsername,
+                isStaff: isStaff,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
