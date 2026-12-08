@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:wastewhistle_mobile/models/waste_bank.dart';
+import 'package:wastewhistle_mobile/reporting/report_form.dart';
 import 'package:wastewhistle_mobile/services/auth_state.dart';
 import 'package:wastewhistle_mobile/services/directory_api_client.dart';
 import 'package:wastewhistle_mobile/widgets/auth_guard.dart';
@@ -15,29 +17,13 @@ class WasteBankFormPage extends StatefulWidget {
 class _WasteBankFormPageState extends State<WasteBankFormPage> {
   final _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
-  final _nameController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _contactNumberController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _latitudeController = TextEditingController(
-    text: WasteBank.defaultLatitude.toString(),
-  );
-  final _longitudeController = TextEditingController(
-    text: WasteBank.defaultLongitude.toString(),
-  );
 
-  bool _isOsm = false;
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _addressController.dispose();
-    _contactNumberController.dispose();
-    _emailController.dispose();
-    _latitudeController.dispose();
-    _longitudeController.dispose();
-    super.dispose();
-  }
+  String _name = '';
+  String _address = '';
+  String _contactNumber = '';
+  String _email = '';
+  String _latitude = '';
+  String _longitude = '';
 
   String? _validateName(String? value) {
     final name = value?.trim() ?? '';
@@ -55,6 +41,10 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
 
   String? _validateContactNumber(String? value) {
     final contactNumber = value?.trim() ?? '';
+    if (contactNumber.isEmpty) return null;
+    if (!RegExp(r'^\d+$').hasMatch(contactNumber)) {
+      return 'Nomor kontak hanya boleh berisi angka.';
+    }
     if (contactNumber.length > 15) {
       return 'Nomor kontak maksimal 15 karakter.';
     }
@@ -77,7 +67,9 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
     required double maximum,
   }) {
     final coordinate = double.tryParse(value?.trim() ?? '');
-    if (coordinate == null) return 'Masukkan $label yang valid.';
+    if (coordinate == null || !coordinate.isFinite) {
+      return 'Masukkan $label yang valid.';
+    }
     if (coordinate < minimum || coordinate > maximum) {
       return '$label harus antara $minimum dan $maximum.';
     }
@@ -85,7 +77,11 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+
+    final latitude = double.tryParse(_latitude.trim());
+    final longitude = double.tryParse(_longitude.trim());
+    if (latitude == null || longitude == null) return;
 
     setState(() => _isSubmitting = true);
     try {
@@ -96,25 +92,20 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
         if (!await ensureLoggedIn(context) || !mounted) return;
         token = context.read<AuthState>().token;
         if (token == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sesi login tidak tersedia.')),
-          );
+          _showMessage('Sesi login tidak tersedia.');
           return;
         }
       }
 
       final wasteBank = WasteBank(
-        name: _nameController.text.trim(),
-        address: _addressController.text.trim(),
-        contactNumber: _contactNumberController.text.trim().isEmpty
+        name: _name.trim(),
+        address: _address.trim(),
+        contactNumber: _contactNumber.trim().isEmpty
             ? null
-            : _contactNumberController.text.trim(),
-        email: _emailController.text.trim().isEmpty
-            ? null
-            : _emailController.text.trim(),
-        isOsm: _isOsm,
-        latitude: double.parse(_latitudeController.text.trim()),
-        longitude: double.parse(_longitudeController.text.trim()),
+            : _contactNumber.trim(),
+        email: _email.trim().isEmpty ? null : _email.trim(),
+        latitude: latitude,
+        longitude: longitude,
       );
 
       final createdWasteBank = await context.read<ApiClient>().createWastebank(
@@ -123,43 +114,8 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
       );
       if (!mounted) return;
 
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Bank sampah berhasil ditambahkan!'),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Nama: ${createdWasteBank.name}'),
-                Text('Alamat: ${createdWasteBank.address}'),
-                Text('Nomor kontak: ${createdWasteBank.contactNumber ?? '-'}'),
-                Text('Email: ${createdWasteBank.email ?? '-'}'),
-                Text('Latitude: ${createdWasteBank.latitude}'),
-                Text('Longitude: ${createdWasteBank.longitude}'),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _formKey.currentState!.reset();
-                _nameController.clear();
-                _addressController.clear();
-                _contactNumberController.clear();
-                _emailController.clear();
-                _latitudeController.text = WasteBank.defaultLatitude.toString();
-                _longitudeController.text = WasteBank.defaultLongitude
-                    .toString();
-                setState(() => _isOsm = false);
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+      await _showSuccessDialog(createdWasteBank);
+      if (mounted) Navigator.pop(context, true);
     } on ApiException catch (error) {
       if (!mounted) return;
       if (error.statusCode == 401) {
@@ -169,113 +125,228 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Gagal menambahkan bank sampah (${error.statusCode}): ${error.message}',
-          ),
-        ),
+      _showMessage(
+        'Gagal menambahkan bank sampah (${error.statusCode}): ${error.message}',
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
-  InputDecoration _decoration(String label) =>
-      InputDecoration(labelText: label, border: const OutlineInputBorder());
+  Future<void> _showSuccessDialog(WasteBank wasteBank) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Bank sampah berhasil ditambahkan!'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Nama: ${wasteBank.name}'),
+              Text('Alamat: ${wasteBank.address}'),
+              Text('Nomor kontak: ${wasteBank.contactNumber ?? '-'}'),
+              Text('Email: ${wasteBank.email ?? '-'}'),
+              Text('Latitude: ${wasteBank.latitude}'),
+              Text('Longitude: ${wasteBank.longitude}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _textField(
+    String label, {
+    required ValueChanged<String> onChanged,
+    String? hint,
+    int? maxLength,
+    int maxLines = 1,
+    int? minLines,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      maxLength: maxLength,
+      maxLines: maxLines,
+      minLines: minLines,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      onChanged: onChanged,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        counterText: maxLength == null ? null : '',
+        alignLabelWithHint: maxLines > 1,
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tambah Bank Sampah')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: _decoration('Nama bank sampah'),
-              maxLength: 100,
-              textCapitalization: TextCapitalization.words,
-              validator: _validateName,
+      backgroundColor: reportSurface,
+      appBar: AppBar(
+        title: const Text('Waste Whistle'),
+        backgroundColor: reportSurface,
+      ),
+      body: SafeArea(
+        child: AbsorbPointer(
+          absorbing: _isSubmitting,
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const ReportBanner(
+                  'Tambah Bank Sampah',
+                  caption: 'DAFTAR BANK SAMPAH',
+                ),
+                Card(
+                  color: Colors.white,
+                  margin: const EdgeInsets.only(top: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _textField(
+                          'Nama Bank Sampah *',
+                          hint: 'Contoh: Bank Sampah Melati',
+                          maxLength: 100,
+                          onChanged: (value) => _name = value,
+                          validator: _validateName,
+                        ),
+                        const SizedBox(height: 18),
+                        _textField(
+                          'Alamat *',
+                          hint: 'Alamat lengkap bank sampah',
+                          maxLines: 4,
+                          minLines: 2,
+                          onChanged: (value) => _address = value,
+                          validator: _validateAddress,
+                        ),
+                        const SizedBox(height: 18),
+                        _textField(
+                          'Nomor Kontak',
+                          hint: '08000000000',
+                          maxLength: 15,
+                          keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          onChanged: (value) => _contactNumber = value,
+                          validator: _validateContactNumber,
+                        ),
+                        const SizedBox(height: 18),
+                        _textField(
+                          'Email',
+                          hint: 'example@gmail.com',
+                          keyboardType: TextInputType.emailAddress,
+                          onChanged: (value) => _email = value,
+                          validator: _validateEmail,
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Koordinat Bank Sampah *',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const Text('Isi koordinat lokasi bank sampah.'),
+                        const SizedBox(height: 8),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: TextFormField(
+                                  initialValue: _latitude,
+                                  onChanged: (value) => _latitude = value,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                        signed: true,
+                                      ),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Lintang',
+                                    hintText: '-6.370246',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  validator: (value) => _validateCoordinate(
+                                    value,
+                                    label: 'Lintang',
+                                    minimum: -90,
+                                    maximum: 90,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: TextFormField(
+                                  initialValue: _longitude,
+                                  onChanged: (value) => _longitude = value,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                        signed: true,
+                                      ),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Bujur',
+                                    hintText: '106.827516',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  validator: (value) => _validateCoordinate(
+                                    value,
+                                    label: 'Bujur',
+                                    minimum: -180,
+                                    maximum: 180,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        if (_isSubmitting) const LinearProgressIndicator(),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: reportGreen,
+                          ),
+                          onPressed: _isSubmitting ? null : _submit,
+                          icon: const Icon(Icons.save_outlined),
+                          label: Text(
+                            _isSubmitting
+                                ? 'Menyimpan...'
+                                : 'Simpan bank sampah',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Batal'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _addressController,
-              decoration: _decoration('Alamat'),
-              minLines: 2,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              validator: _validateAddress,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _contactNumberController,
-              decoration: _decoration('Nomor kontak (opsional)'),
-              keyboardType: TextInputType.phone,
-              maxLength: 15,
-              validator: _validateContactNumber,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _emailController,
-              decoration: _decoration('Email (opsional)'),
-              keyboardType: TextInputType.emailAddress,
-              validator: _validateEmail,
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Berasal dari OpenStreetMap'),
-              value: _isOsm,
-              onChanged: (value) => setState(() => _isOsm = value),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _latitudeController,
-              decoration: _decoration('Latitude'),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              validator: (value) => _validateCoordinate(
-                value,
-                label: 'Latitude',
-                minimum: -90,
-                maximum: 90,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _longitudeController,
-              decoration: _decoration('Longitude'),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              validator: (value) => _validateCoordinate(
-                value,
-                label: 'Longitude',
-                minimum: -180,
-                maximum: 180,
-              ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _isSubmitting ? null : _submit,
-              icon: _isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(
-                _isSubmitting ? 'Menyimpan...' : 'Simpan bank sampah',
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

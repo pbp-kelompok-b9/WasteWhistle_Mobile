@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'services/api_client.dart';
 import 'services/auth_state.dart';
+import 'services/directory_api_client.dart' as directory;
 
 import 'screens/menu.dart';
 import 'screens/register_screen.dart';
@@ -15,15 +16,19 @@ const _background = Color(0xfff8f8fd);
 void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.apiClient});
+  const MyApp({super.key, this.apiClient, this.directoryApiClient});
 
   final ApiClient? apiClient;
+  final directory.ApiClient? directoryApiClient;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<ApiClient>(create: (_) => apiClient ?? ApiClient()),
+        Provider<directory.ApiClient>(
+          create: (_) => directoryApiClient ?? directory.ApiClient(),
+        ),
         ChangeNotifierProvider(
           create: (context) => AuthState(context.read<ApiClient>()),
         ),
