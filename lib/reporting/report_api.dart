@@ -5,10 +5,28 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../config.dart';
+
 const reportingServer = String.fromEnvironment(
   'REPORTING_SERVER',
-  defaultValue: 'https://ahmad-rafa-wastewhistle9b.pws.cs.ui.ac.id',
+  defaultValue: apiBaseUrl,
 );
+
+bool _allowsInsecureDevelopmentHost(String host) {
+  if (['localhost', '127.0.0.1', '::1', '10.0.2.2'].contains(host)) {
+    return true;
+  }
+  final octets = host.split('.').map(int.tryParse).toList();
+  if (octets.length != 4 ||
+      octets.any((octet) => octet == null || octet < 0 || octet > 255)) {
+    return false;
+  }
+  final first = octets[0]!;
+  final second = octets[1]!;
+  return first == 10 ||
+      (first == 172 && second >= 16 && second <= 31) ||
+      (first == 192 && second == 168);
+}
 
 class ReportError implements Exception {
   const ReportError(this.message, [this.status]);
@@ -59,12 +77,7 @@ class ReportApi {
       _base = Uri.parse(server).resolve('/api/v1/') {
     if (_base.scheme != 'https' &&
         !(_base.scheme == 'http' &&
-            [
-              'localhost',
-              '127.0.0.1',
-              '::1',
-              '10.0.2.2',
-            ].contains(_base.host))) {
+            _allowsInsecureDevelopmentHost(_base.host))) {
       throw const ReportError(
         'Gunakan HTTPS untuk menghubungkan akun ke server.',
       );
@@ -77,6 +90,11 @@ class ReportApi {
   String? _token;
   bool canModerate = false;
   bool get signedIn => _token != null;
+
+  void useSession({required String token, required bool canModerate}) {
+    _token = token;
+    this.canModerate = canModerate;
+  }
 
   void signOut() {
     _token = null;
@@ -142,20 +160,6 @@ class ReportApi {
 
   dynamic _json(http.Response response) =>
       jsonDecode(utf8.decode(response.bodyBytes));
-
-  Future<void> login(String username, String password) async {
-    final data = _json(
-      await _request('POST', 'auth/token/', {
-        'username': username,
-        'password': password,
-      }),
-    );
-    if (data is! Map || data['token'] is! String) {
-      throw const ReportError('Respons login tidak dikenali.');
-    }
-    _token = data['token'] as String;
-    canModerate = data['can_moderate'] == true;
-  }
 
   Future<List<WasteReport>> reports({bool shared = false}) async {
     final rows = _json(

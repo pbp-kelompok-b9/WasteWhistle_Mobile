@@ -30,74 +30,140 @@ class ApiClient {
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
   static const _api = educationApiPrefix;
   Map<String, String> _headers({String? token, bool json = false}) => {
-        'Accept': 'application/json',
-        if (json) 'Content-Type': 'application/json; charset=UTF-8',
-        if (token != null) 'Authorization': 'Token $token',
-      };
+    'Accept': 'application/json',
+    if (json) 'Content-Type': 'application/json; charset=UTF-8',
+    if (token != null) 'Authorization': 'Token $token',
+  };
 
   List<dynamic> _results(http.Response response) {
     _ensureSuccess(response);
     final body = jsonDecode(response.body);
     if (body is List) return body;
-    if (body is Map<String, dynamic> && body['results'] is List) return body['results'] as List;
+    if (body is Map<String, dynamic> && body['results'] is List)
+      return body['results'] as List;
     throw const FormatException('Unexpected list response from education API.');
   }
 
   Future<List<WasteGuide>> getWasteGuides() async {
-    final response = await _client.get(_uri('$_api/waste-guides/'), headers: _headers());
+    final response = await _client.get(
+      _uri('$_api/waste-guides/'),
+      headers: _headers(),
+    );
     return _results(response)
         .map((item) => WasteGuide.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
-  Future<WasteGuide> saveWasteGuide(WasteGuide model, {required String token}) async =>
-      WasteGuide.fromJson(await _save('waste-guides/', model.toJson(), token: token, id: model.id));
+  Future<WasteGuide> saveWasteGuide(
+    WasteGuide model, {
+    required String token,
+  }) async => WasteGuide.fromJson(
+    await _save('waste-guides/', model.toJson(), token: token, id: model.id),
+  );
 
   Future<List<DecompositionInfo>> getDecompositionInfos() async {
-    final response = await _client.get(_uri('$_api/decomposition-infos/'), headers: _headers());
-    return _results(response).map((item) => DecompositionInfo.fromJson(item as Map<String, dynamic>)).toList();
+    final response = await _client.get(
+      _uri('$_api/decomposition-infos/'),
+      headers: _headers(),
+    );
+    return _results(response)
+        .map((item) => DecompositionInfo.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<DecompositionInfo> saveDecompositionInfo(DecompositionInfo model, {required String token}) async =>
-      DecompositionInfo.fromJson(await _save('decomposition-infos/', model.toJson(), token: token, id: model.id));
+  Future<DecompositionInfo> saveDecompositionInfo(
+    DecompositionInfo model, {
+    required String token,
+  }) async => DecompositionInfo.fromJson(
+    await _save(
+      'decomposition-infos/',
+      model.toJson(),
+      token: token,
+      id: model.id,
+    ),
+  );
 
   Future<List<MythOrFact>> getMythsFacts() async {
-    final response = await _client.get(_uri('$_api/myths-facts/'), headers: _headers());
-    return _results(response).map((item) => MythOrFact.fromJson(item as Map<String, dynamic>)).toList();
+    final response = await _client.get(
+      _uri('$_api/myths-facts/'),
+      headers: _headers(),
+    );
+    return _results(response)
+        .map((item) => MythOrFact.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<MythOrFact> saveMythOrFact(MythOrFact model, {required String token}) async =>
-      MythOrFact.fromJson(await _save('myths-facts/', model.toJson(), token: token, id: model.id));
+  Future<MythOrFact> saveMythOrFact(
+    MythOrFact model, {
+    required String token,
+  }) async => MythOrFact.fromJson(
+    await _save('myths-facts/', model.toJson(), token: token, id: model.id),
+  );
 
-  Future<Map<String, dynamic>> _save(String endpoint, Map<String, dynamic> body, {required String token, String? id}) async {
+  Future<Map<String, dynamic>> _save(
+    String endpoint,
+    Map<String, dynamic> body, {
+    required String token,
+    String? id,
+  }) async {
     final path = '$_api/$endpoint${id == null ? '' : '$id/'}';
     final response = id == null
-        ? await _client.post(_uri(path), headers: _headers(token: token, json: true), body: jsonEncode(body))
-        : await _client.put(_uri(path), headers: _headers(token: token, json: true), body: jsonEncode(body));
+        ? await _client.post(
+            _uri(path),
+            headers: _headers(token: token, json: true),
+            body: jsonEncode(body),
+          )
+        : await _client.put(
+            _uri(path),
+            headers: _headers(token: token, json: true),
+            body: jsonEncode(body),
+          );
     _ensureSuccess(response);
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
-  Future<void> deleteEducationItem(String endpoint, String id, {required String token}) async {
-    final response = await _client.delete(_uri('$_api/$endpoint/$id/'), headers: _headers(token: token));
+  Future<void> deleteEducationItem(
+    String endpoint,
+    String id, {
+    required String token,
+  }) async {
+    final response = await _client.delete(
+      _uri('$_api/$endpoint/$id/'),
+      headers: _headers(token: token),
+    );
     _ensureSuccess(response);
   }
 
   Future<DailyQuiz> getTodayQuiz({required String token}) async {
-    final response = await _client.get(_uri('$_api/quiz/today/'), headers: _headers(token: token));
+    final response = await _client.get(
+      _uri('$_api/quiz/today/'),
+      headers: _headers(token: token),
+    );
     _ensureSuccess(response);
-    return DailyQuiz.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return DailyQuiz.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   Future<DailyQuiz> startTodayQuiz({required String token}) async {
-    final response = await _client.post(_uri('$_api/quiz/start/'), headers: _headers(token: token));
+    final response = await _client.post(
+      _uri('$_api/quiz/start/'),
+      headers: _headers(token: token),
+    );
     _ensureSuccess(response);
-    return DailyQuiz.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return DailyQuiz.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
-  Future<Map<String, dynamic>> answerQuizQuestion(String questionId, String category, {required String token}) async {
+  Future<Map<String, dynamic>> answerQuizQuestion(
+    String questionId,
+    String category, {
+    required String token,
+  }) async {
     final response = await _client.post(
-      _uri('$_api/quiz/answer/'), headers: _headers(token: token, json: true),
+      _uri('$_api/quiz/answer/'),
+      headers: _headers(token: token, json: true),
       body: jsonEncode({'question_id': questionId, 'answer': category}),
     );
     _ensureSuccess(response);
@@ -105,7 +171,11 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> submitTodayQuiz({required String token}) async {
-    final response = await _client.post(_uri('$_api/quiz/attempts/'), headers: _headers(token: token, json: true), body: '{}');
+    final response = await _client.post(
+      _uri('$_api/quiz/attempts/'),
+      headers: _headers(token: token, json: true),
+      body: '{}',
+    );
     _ensureSuccess(response);
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
@@ -123,6 +193,26 @@ class ApiClient {
 
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
     return decoded['token'] as String;
+  }
+
+  Future<void> registerAccount({
+    required String username,
+    required String password1,
+    required String password2,
+  }) async {
+    final response = await _client.post(
+      _uri('$_api/auth/register/'),
+      headers: const {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+      },
+      body: jsonEncode({
+        'username': username,
+        'password1': password1,
+        'password2': password2,
+      }),
+    );
+    _ensureSuccess(response);
   }
 
   Future<bool> getCurrentUserIsStaff({required String token}) async {
