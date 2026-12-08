@@ -56,7 +56,7 @@ class RewardRedemption {
       id: rawId == null ? '' : '$rawId',
       nama: _asString(json['nama']),
       gambar: _asString(json['gambar']).trim(),
-      tanggal: _asString(json['tanggal']),
+      tanggal: _formatTanggal(json['tanggal']),
       kode: _asString(json['kode']).trim(),
       poinDipakai: _asInt(json['poin_dipakai']),
     );
@@ -71,6 +71,34 @@ class RewardRedemption {
 }
 
 String _asString(Object? value) => value == null ? '' : value.toString();
+
+String _formatTanggal(Object? value) {
+  final raw = _asString(value).trim();
+  if (raw.isEmpty) {
+    return '';
+  }
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) {
+    return raw;
+  }
+
+  const bulan = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final lokal = parsed.toLocal();
+  return '${lokal.day} ${bulan[lokal.month - 1]} ${lokal.year}';
+}
 
 int _asInt(Object? value, {int fallback = 0}) {
   if (value is int) {
