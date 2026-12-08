@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:wastewhistle_mobile/screens/rewards.dart';
+import 'package:wastewhistle_mobile/screens/rewards/reward_form.dart';
 import 'package:wastewhistle_mobile/services/api_client.dart';
 import 'package:wastewhistle_mobile/services/auth_state.dart';
 import 'package:wastewhistle_mobile/config.dart';
@@ -102,6 +103,34 @@ void main() {
     final second = tester.getTopLeft(find.byType(RewardCard).at(1));
     expect(first.dy, second.dy);
     expect(second.dx, greaterThan(first.dx));
+  });
+
+  testWidgets('form tambah hadiah tampil dan memvalidasi field wajib', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final auth = AuthState(
+      ApiClient(client: MockClient((_) async => http.Response('{}', 200))),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: auth,
+        child: MaterialApp(home: RewardFormPage(api: _api())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Tambah Hadiah'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bagian ini wajib diisi.'), findsOneWidget);
+    expect(find.text('Masukkan angka.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('rewardImageUrl membungkus gambar dengan proxy backend', () {

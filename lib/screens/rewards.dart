@@ -14,6 +14,7 @@ import '../widgets/rewards/reward_card.dart';
 import '../widgets/rewards/rewards_hero.dart';
 import '../widgets/rewards/rewards_style.dart';
 import '../widgets/rewards/voucher_section.dart';
+import 'rewards/reward_form.dart';
 
 class RewardsPage extends StatefulWidget {
   const RewardsPage({super.key, this.api});
@@ -244,6 +245,83 @@ class _RewardsPageState extends State<RewardsPage> {
     }
   }
 
+  Future<void> _openRewardForm({Reward? reward}) async {
+    if (!context.read<AuthState>().isStaff) {
+      _showMessage('Silakan login sebagai petugas untuk mengelola hadiah.');
+      return;
+    }
+
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RewardFormPage(api: _api, reward: reward),
+      ),
+    );
+    if (saved != true || !mounted) {
+      return;
+    }
+    _reloadRewards();
+    _showMessage(
+      reward == null
+          ? 'Hadiah berhasil ditambahkan.'
+          : 'Hadiah berhasil diubah.',
+    );
+  }
+
+  Future<void> _deleteReward(Reward reward) async {
+    final token = _token;
+    if (token == null || !context.read<AuthState>().isStaff) {
+      _showMessage('Silakan login sebagai petugas untuk menghapus hadiah.');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text('Hapus hadiah?'),
+          content: Text('Hadiah "${reward.nama}" akan dihapus permanen.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: RewardsColors.danger,
+              ),
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    try {
+      await _api.deleteReward(reward.id, token: token);
+      if (!mounted) {
+        return;
+      }
+      _reloadRewards();
+      _showMessage('Hadiah "${reward.nama}" berhasil dihapus.');
+    } on ApiException catch (error) {
+      if (mounted) {
+        _showMessage(error.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Tidak dapat terhubung ke server. Silakan coba lagi.');
+      }
+    }
+  }
+
   Future<void> _useVoucher(RewardRedemption voucher) async {
     final code = voucher.kode.trim();
 
@@ -372,31 +450,29 @@ class _RewardsPageState extends State<RewardsPage> {
                 ),
                 const SizedBox(height: 10),
                 const RewardsHero(),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _showMessage(
-                      isStaff
-                          ? 'Form tambah hadiah belum tersedia di aplikasi mobile.'
-                          : 'Silakan login sebagai petugas untuk menambah hadiah.',
-                    ),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Tambah Hadiah'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: RewardsColors.green700,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
+                if (isStaff) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openRewardForm(),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Tambah Hadiah'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: RewardsColors.green700,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 12),
                 FutureBuilder<RewardSummary>(
                   future: _summaryFuture,
@@ -429,7 +505,7 @@ class _RewardsPageState extends State<RewardsPage> {
                           onApply: _applyMaxPoints,
                         ),
                         const SizedBox(height: 12),
-                        _buildCatalog(snapshot, rewards),
+                        _buildCatalog(snapshot, rewards, isStaff),
                       ],
                     );
                   },
@@ -466,6 +542,7 @@ class _RewardsPageState extends State<RewardsPage> {
   Widget _buildCatalog(
     AsyncSnapshot<List<Reward>> snapshot,
     List<Reward> rewards,
+    bool canManage,
   ) {
     if (snapshot.connectionState == ConnectionState.waiting) {
       return const RewardsCatalogLoading();
@@ -511,6 +588,9 @@ class _RewardsPageState extends State<RewardsPage> {
           reward: reward,
           redeeming: _redeemingIds.contains(reward.id),
           onRedeem: () => _redeem(reward),
+          canManage: canManage,
+          onEdit: () => _openRewardForm(reward: reward),
+          onDelete: () => _deleteReward(reward),
         );
       },
     );

@@ -1,3 +1,33 @@
+class RewardDraft {
+  const RewardDraft({
+    required this.nama,
+    required this.deskripsi,
+    required this.kategori,
+    required this.hargaPoin,
+    required this.stok,
+    required this.gambar,
+    required this.levelMinimal,
+  });
+
+  final String nama;
+  final String deskripsi;
+  final String kategori;
+  final int hargaPoin;
+  final int stok;
+  final String gambar;
+  final int levelMinimal;
+
+  Map<String, dynamic> toJson() => {
+    'nama': nama,
+    'deskripsi': deskripsi,
+    'kategori': kategori,
+    'harga_poin': hargaPoin,
+    'stok': stok,
+    'gambar': gambar,
+    'level_minimal': levelMinimal,
+  };
+}
+
 class Reward {
   const Reward({
     required this.id,

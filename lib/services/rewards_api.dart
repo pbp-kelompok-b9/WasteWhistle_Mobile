@@ -27,8 +27,9 @@ class RewardsApi {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Map<String, String> _headers({String? token}) => {
+  Map<String, String> _headers({String? token, bool json = false}) => {
     'Accept': 'application/json',
+    if (json) 'Content-Type': 'application/json; charset=UTF-8',
     if (token != null && token.isNotEmpty) 'Authorization': 'Token $token',
   };
 
@@ -79,6 +80,49 @@ class RewardsApi {
     return RewardSummary.fromJson(decoded);
   }
 
+  Future<Reward> createReward(
+    RewardDraft draft, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('$_rewardsPath/'),
+      headers: _headers(token: token, json: true),
+      body: jsonEncode(draft.toJson()),
+    );
+    _ensureSuccess(response);
+    return _rewardFromResponse(response);
+  }
+
+  Future<Reward> updateReward(
+    String id,
+    RewardDraft draft, {
+    required String token,
+  }) async {
+    final response = await _client.put(
+      _uri('$_rewardsPath/$id/'),
+      headers: _headers(token: token, json: true),
+      body: jsonEncode(draft.toJson()),
+    );
+    _ensureSuccess(response);
+    return _rewardFromResponse(response);
+  }
+
+  Future<void> deleteReward(String id, {required String token}) async {
+    final response = await _client.delete(
+      _uri('$_rewardsPath/$id/'),
+      headers: _headers(token: token),
+    );
+    _ensureSuccess(response);
+  }
+
+  Reward _rewardFromResponse(http.Response response) {
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const ApiException(200, 'Format hadiah tidak valid.');
+    }
+    return Reward.fromJson(decoded);
+  }
+
   Future<String> redeemReward(String id, {String? token}) async {
     final response = await _client.post(
       _uri('$_rewardsPath/$id/redeem/'),
@@ -112,6 +156,19 @@ class RewardsApi {
         final candidate = decoded['message'] ?? decoded['detail'];
         if (candidate is String) {
           message = candidate.trim();
+        }
+        if (message.isEmpty) {
+          for (final value in decoded.values) {
+            if (value is List && value.isNotEmpty && value.first is String) {
+              message = (value.first as String).trim();
+              if (message.isNotEmpty) {
+                break;
+              }
+            } else if (value is String && value.trim().isNotEmpty) {
+              message = value.trim();
+              break;
+            }
+          }
         }
       }
     } catch (_) {

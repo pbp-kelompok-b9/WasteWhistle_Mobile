@@ -10,11 +10,17 @@ class RewardCard extends StatelessWidget {
     required this.reward,
     required this.redeeming,
     required this.onRedeem,
+    this.canManage = false,
+    this.onEdit,
+    this.onDelete,
   });
 
   final Reward reward;
   final bool redeeming;
   final VoidCallback onRedeem;
+  final bool canManage;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   bool get _available => !reward.terkunci && reward.stok > 0;
 
@@ -64,6 +70,56 @@ class RewardCard extends StatelessWidget {
           if (reward.terkunci)
             const Positioned.fill(child: ColoredBox(color: Color(0x33000000))),
           Positioned(top: 8, right: 8, child: _buildImageBadge()),
+          if (canManage) Positioned(top: 6, left: 6, child: _buildManageMenu()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildManageMenu() {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      child: PopupMenuButton<String>(
+        tooltip: 'Kelola hadiah',
+        padding: EdgeInsets.zero,
+        icon: const Icon(
+          Icons.more_horiz,
+          size: 19,
+          color: RewardsColors.green900,
+        ),
+        onSelected: (value) {
+          if (value == 'edit') {
+            onEdit?.call();
+          } else if (value == 'delete') {
+            onDelete?.call();
+          }
+        },
+        itemBuilder: (context) => const [
+          PopupMenuItem(
+            value: 'edit',
+            child: Row(
+              children: [
+                Icon(Icons.edit_outlined, size: 18),
+                SizedBox(width: 8),
+                Text('Edit'),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: RewardsColors.danger,
+                ),
+                SizedBox(width: 8),
+                Text('Hapus', style: TextStyle(color: RewardsColors.danger)),
+              ],
+            ),
+          ),
         ],
       ),
     );
