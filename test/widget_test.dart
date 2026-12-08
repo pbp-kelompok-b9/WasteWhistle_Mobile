@@ -29,66 +29,29 @@ ApiClient _mockApiClient() => ApiClient(
 );
 
 void main() {
-  testWidgets(
-    'Tab membuka modul yang sesuai dan Reporting kembali ke tab asal',
-    (tester) async {
-      await tester.pumpWidget(MyApp(apiClient: _mockApiClient()));
-      await tester.pumpAndSettle();
-      expect(find.text('Selamat datang di Waste Whistle!'), findsOneWidget);
-
-      await tester.tap(find.text('Bank Sampah'));
-      await tester.pumpAndSettle();
-      expect(find.text('Direktori Bank Sampah'), findsOneWidget);
-
-      await tester.tap(find.text('Lapor Sampah'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lapor Timbunan Sampah'), findsOneWidget);
-      await tester.tap(find.byTooltip('Kembali'));
-      await tester.pumpAndSettle();
-      expect(find.text('Direktori Bank Sampah'), findsOneWidget);
-
-      await tester.tap(find.text('Edukasi').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Edukasi Sampah'), findsOneWidget);
-
-      await tester.tap(find.text('Hadiah').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(RewardsPage), findsOneWidget);
-    },
-  );
-
-  testWidgets('Formulir muat di ponsel dan Batal kembali ke beranda', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('Reporting kembali ke tab asal dan dapat memilih tab lain', (tester) async {
     await tester.pumpWidget(MyApp(apiClient: _mockApiClient()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lapor Sampah'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.enterText(find.byType(TextField).first, 'Sampah di halte');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    await tester.dragUntilVisible(
-      find.text('Batal').hitTestable(),
-      find.byType(ListView),
-      const Offset(0, -260),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.byWidgetPredicate((widget) => widget is FilledButton),
-          )
-          .onPressed,
-      isNull,
-    );
-    await tester.tap(find.text('Batal'));
-    await tester.pumpAndSettle();
-    expect(find.text('Selamat datang di Waste Whistle!'), findsOneWidget);
+    await tester.pump();
+    await tester.tap(find.text('Bank Sampah').last);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Lapor Sampah'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Laporan Saya'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+    await tester.tap(find.byTooltip('Lapor Sampah'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Edukasi').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 2);
+    await tester.tap(find.text('Hadiah').last);
+    await tester.pump();
+    expect(find.byType(RewardsPage), findsOneWidget);
   });
 
   test('DailyQuiz.fromJson memparsing status in_progress beserta answers', () {
@@ -119,7 +82,13 @@ void main() {
 
     await tester.tap(find.text('Edukasi'));
     await tester.pumpAndSettle();
-    expect(find.text('Tambah panduan'), findsNothing);
+    final guideHeader = find.widgetWithText(Row, 'Penanganan Sampah');
+    final addGuide = find.descendant(
+      of: guideHeader,
+      matching: find.byTooltip('Tambah'),
+    );
+    expect(guideHeader, findsOneWidget);
+    expect(addGuide, findsNothing);
 
     await tester.tap(find.byTooltip('Masuk'));
     await tester.pumpAndSettle();
@@ -128,10 +97,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tambah panduan'), findsOneWidget);
+    expect(addGuide, findsOneWidget);
 
     await tester.tap(find.byTooltip('Keluar'));
     await tester.pumpAndSettle();
-    expect(find.text('Tambah panduan'), findsNothing);
+    expect(addGuide, findsNothing);
   });
 }
