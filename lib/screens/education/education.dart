@@ -1,0 +1,973 @@
+import 'package:flip_card/flip_card.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/link.dart';
+
+import '../../models/education/daily_quiz.dart';
+import '../../models/education/decomposition_info.dart';
+import '../../models/education/myth_or_fact.dart';
+import '../../models/education/waste_guide.dart';
+import '../../services/api_client.dart';
+import '../../services/auth_state.dart';
+import '../../widgets/auth_guard.dart';
+import 'decomposition_form.dart';
+import 'myth_or_fact_form.dart';
+import 'waste_guide_form.dart';
+
+const _green = Color(0xff05664e);
+const _ink = Color(0xff18232c);
+const _muted = Color(0xff6d8076);
+const _border = Color(0xffe2ede6);
+
+class EducationPage extends StatefulWidget {
+  const EducationPage({super.key});
+  @override
+  State<EducationPage> createState() => _EducationPageState();
+}
+
+class _EducationPageState extends State<EducationPage> {
+  late Future<void> _loading;
+  List<WasteGuide> _guides = [];
+  List<DecompositionInfo> _decomposition = [];
+  List<MythOrFact> _myths = [];
+  String _search = '';
+  DailyQuiz? _quiz;
+  int _quizIndex = 0;
+  bool _answering = false;
+  bool _submittingQuiz = false;
+  String? _quizFeedback;
+  String? _lastAuthToken;
+
+  @override
+  void initState() {
+    super.initState();
+    _loading = _loadContent();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = context.watch<AuthState>().token;
+    if (token != _lastAuthToken) {
+      _lastAuthToken = token;
+      _quiz = null;
+      _quizIndex = 0;
+      _quizFeedback = null;
+    }
+  }
+
+  Future<void> _loadContent() async {
+    final api = context.read<ApiClient>();
+    final values = await Future.wait([
+      api.getWasteGuides(),
+      api.getDecompositionInfos(),
+      api.getMythsFacts(),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _guides = values[0] as List<WasteGuide>;
+      _decomposition = values[1] as List<DecompositionInfo>;
+      _myths = values[2] as List<MythOrFact>;
+    });
+  }
+
+  Future<void> _refresh() {
+    setState(() {
+      _loading = _loadContent();
+    });
+    return _loading;
+  }
+
+  Future<void> _openForm(Widget page) async {
+    if (!await ensureStaff(context) || !mounted) return;
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (result == true && mounted) await _refresh();
+  }
+
+  Future<void> _delete(String endpoint, String? id, String label) async {
+    if (id == null) return;
+    final auth = context.read<AuthState>();
+    final api = context.read<ApiClient>();
+    if (!await ensureStaff(context) || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus konten?'),
+        content: Text('Konten "$label" akan dihapus.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final token = auth.token;
+    if (token == null) return;
+    try {
+      await api.deleteEducationItem(endpoint, id, token: token);
+      await _refresh();
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.statusCode == 403
+                  ? 'Akses khusus admin diperlukan.'
+                  : 'Gagal menghapus konten (${error.statusCode}).',
+            ),
+          ),
+        );
+        if (error.statusCode == 401) await auth.logout();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat terhubung ke server.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _startQuiz() async {
+    final api = context.read<ApiClient>();
+    final auth = context.read<AuthState>();
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    final token = auth.token;
+    if (token == null) return;
+    setState(() {
+      _quiz = null;
+      _quizFeedback = null;
+      _quizIndex = 0;
+    });
+    try {
+      var quiz = await api.getTodayQuiz(token: token);
+      if (quiz.status == 'not_started') {
+        quiz = await api.startTodayQuiz(token: token);
+      }
+      int nextIndex = 0;
+      String? initialFeedback;
+      if (quiz.questions.isNotEmpty) {
+        final idx = quiz.questions.indexWhere(
+          (q) => !quiz.answeredIds.contains(q.id),
+        );
+        if (idx == -1) {
+          nextIndex = quiz.questions.length - 1;
+          final lastAnswer = quiz.answers[quiz.questions[nextIndex].id];
+          if (lastAnswer != null) {
+            initialFeedback = _formatQuizFeedback(
+              lastAnswer.correct,
+              lastAnswer.correctBin,
+            );
+          }
+        } else {
+          nextIndex = idx;
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _quiz = quiz;
+          _quizIndex = nextIndex;
+          _quizFeedback = initialFeedback;
+        });
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.statusCode == 503
+                  ? 'Kuis hari ini belum tersedia.'
+                  : 'Kuis gagal dimuat (${error.statusCode}).',
+            ),
+          ),
+        );
+        if (error.statusCode == 401) await auth.logout();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat terhubung ke server.')),
+        );
+      }
+    }
+  }
+
+  String _formatQuizFeedback(bool correct, String correctBin) {
+    final correctLabel = WasteGuide.categories[correctBin] ?? correctBin;
+    return correct ? 'Benar!' : 'Belum tepat. Jawaban: $correctLabel.';
+  }
+
+  Future<void> _answer(String category) async {
+    final quiz = _quiz;
+    final api = context.read<ApiClient>();
+    final auth = context.read<AuthState>();
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    final token = auth.token;
+    if (quiz == null || token == null || _answering) return;
+    setState(() => _answering = true);
+    try {
+      final question = quiz.questions[_quizIndex];
+      final result = await api.answerQuizQuestion(
+        question.id,
+        category,
+        token: token,
+      );
+      final correct = result['correct'] == true;
+      final correctBin = result['correct_bin']?.toString() ?? '';
+      if (!mounted) return;
+      setState(() => _quizFeedback = _formatQuizFeedback(correct, correctBin));
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Jawaban gagal dikirim (${error.statusCode}).'),
+          ),
+        );
+        if (error.statusCode == 401) await auth.logout();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat terhubung ke server.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _answering = false);
+    }
+  }
+
+  Future<void> _nextQuizQuestion() async {
+    final quiz = _quiz;
+    final api = context.read<ApiClient>();
+    final auth = context.read<AuthState>();
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    final token = auth.token;
+    if (quiz == null || token == null || _submittingQuiz) return;
+    if (_quizIndex + 1 < quiz.questions.length) {
+      setState(() {
+        _quizIndex++;
+        _quizFeedback = null;
+      });
+      return;
+    }
+    setState(() => _submittingQuiz = true);
+    try {
+      await api.submitTodayQuiz(token: token);
+      final completed = await api.getTodayQuiz(token: token);
+      if (mounted) setState(() => _quiz = completed);
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Hasil kuis gagal disimpan (${error.statusCode}).'),
+          ),
+        );
+        if (error.statusCode == 401) await auth.logout();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat terhubung ke server.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submittingQuiz = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = context.watch<AuthState>().isStaff;
+    final filteredGuides = _guides
+        .where(
+          (item) => item.name.toLowerCase().contains(_search.toLowerCase()),
+        )
+        .toList();
+    return SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: FutureBuilder<void>(
+          future: _loading,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snapshot.hasError) {
+              return LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: constraints.maxHeight,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Konten edukasi tidak dapat dimuat.'),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _refresh,
+                            child: const Text('Coba lagi'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 540),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _EducationHeader(),
+                        const SizedBox(height: 16),
+                        _quizSection(),
+                        const SizedBox(height: 16),
+                        _decompositionSection(canManage),
+                        const SizedBox(height: 16),
+                        _guideSection(filteredGuides, canManage),
+                        const SizedBox(height: 16),
+                        _mythSection(canManage),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _quizSection() {
+    final quiz = _quiz;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _Heading('Quiz: Tempat Sampah yang Mana?'),
+          const SizedBox(height: 12),
+          if (quiz == null) ...[
+            const Text(
+              'Jawab kuis harian untuk menguji pemahaman pemilahan sampah.',
+              style: TextStyle(color: _muted, fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: _startQuiz,
+                child: const Text('Mulai kuis'),
+              ),
+            ),
+          ] else if (quiz.status == 'completed') ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                quiz.total,
+                (index) => Icon(
+                  index < (quiz.score ?? 0) ? Icons.star : Icons.star_border,
+                  size: 34,
+                  color: index < (quiz.score ?? 0)
+                      ? const Color(0xff10b981)
+                      : _muted,
+                ),
+              ),
+            ),
+            Text(
+              'Skor: ${quiz.score ?? 0}/${quiz.total}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: _ink,
+              ),
+            ),
+            const Text(
+              'Kembali besok untuk kuis selanjutnya.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _muted, fontSize: 13),
+            ),
+          ] else if (quiz.questions.isNotEmpty) ...[
+            Text(
+              'Soal ${_quizIndex + 1} dari ${quiz.total}',
+              style: const TextStyle(color: _muted, fontSize: 13),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              quiz.questions[_quizIndex].itemName,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: _ink,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: WasteGuide.categories.entries
+                  .map(
+                    (item) => _CategoryButton(
+                      label: item.value,
+                      category: item.key,
+                      enabled: _quizFeedback == null && !_answering,
+                      onTap: () => _answer(item.key),
+                    ),
+                  )
+                  .toList(),
+            ),
+            if (_quizFeedback != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _quizFeedback!,
+                style: const TextStyle(
+                  color: _green,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: _submittingQuiz ? null : _nextQuizQuestion,
+                  child: Text(
+                    _quizIndex == quiz.questions.length - 1
+                        ? 'Lihat hasil'
+                        : 'Soal berikutnya',
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _decompositionSection(bool canManage) => _Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          title: 'Lama Penguraian',
+          onAdd: canManage
+              ? () => _openForm(const DecompositionFormPage())
+              : null,
+        ),
+        const SizedBox(height: 16),
+        if (_decomposition.isEmpty)
+          const _EmptyText()
+        else
+          ..._decomposition.map(
+            (item) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      item.materialName,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        minHeight: 12,
+                        value: item.barPercent.clamp(0, 100) / 100,
+                        backgroundColor: const Color(0xffe2ede6),
+                        valueColor: AlwaysStoppedAnimation(
+                          _barColor(item.barLevel),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      item.formattedDuration,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (canManage)
+                    _itemActions(
+                      onEdit: () =>
+                          _openForm(DecompositionFormPage(info: item)),
+                      onDelete: () => _delete(
+                        'decomposition-infos',
+                        item.id,
+                        item.materialName,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _guideSection(List<WasteGuide> guides, bool canManage) => _Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          title: 'Penanganan Sampah',
+          onAdd: canManage ? () => _openForm(const WasteGuideFormPage()) : null,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          onChanged: (value) => setState(() => _search = value.trim()),
+          decoration: InputDecoration(
+            hintText: 'Cari berdasarkan nama sampah...',
+            prefixIcon: const Icon(Icons.search, size: 20),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (guides.isEmpty)
+          const _EmptyText()
+        else
+          ...guides.map(
+            (item) => _GuideTile(
+              guide: item,
+              actions: canManage
+                  ? _itemActions(
+                      onEdit: () => _openForm(WasteGuideFormPage(guide: item)),
+                      onDelete: () =>
+                          _delete('waste-guides', item.id, item.name),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _mythSection(bool canManage) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _SectionHeader(
+        title: 'Flip Card: Mitos atau Fakta?',
+        onAdd: canManage ? () => _openForm(const MythOrFactFormPage()) : null,
+      ),
+      const SizedBox(height: 16),
+      if (_myths.isEmpty)
+        const _EmptyText()
+      else
+        ..._myths.map(
+          (item) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              children: [
+                if (canManage)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _itemActions(
+                      onEdit: () => _openForm(MythOrFactFormPage(item: item)),
+                      onDelete: () =>
+                          _delete('myths-facts', item.id, item.statement),
+                    ),
+                  ),
+                FlipCard(
+                  direction: FlipDirection.HORIZONTAL,
+                  speed: 500,
+                  front: _FlipFace(
+                    showFlipIcon: true,
+                    color: Colors.white,
+                    child: Text(
+                      item.statement,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  back: _FlipFace(
+                    color: const Color(0xff0b3b2e),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.isMyth ? 'Mitos' : 'Fakta',
+                          style: const TextStyle(
+                            color: Color(0xffb9f2cd),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Text(
+                              item.explanation,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (item.sourceUrl.isNotEmpty)
+                          Link(
+                            uri: Uri.tryParse(item.sourceUrl),
+                            target: LinkTarget.blank,
+                            builder: (context, followLink) => TextButton.icon(
+                              onPressed: followLink,
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xffb9f2cd),
+                                padding: EdgeInsets.zero,
+                                alignment: Alignment.centerLeft,
+                              ),
+                              icon: const Icon(Icons.open_in_new, size: 15),
+                              label: const Text('Lihat Detail →'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+
+  Widget _itemActions({
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
+  }) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        tooltip: 'Edit',
+        visualDensity: VisualDensity.compact,
+        onPressed: onEdit,
+        icon: const Icon(Icons.edit_outlined, size: 18, color: _green),
+      ),
+      IconButton(
+        tooltip: 'Hapus',
+        visualDensity: VisualDensity.compact,
+        onPressed: onDelete,
+        icon: const Icon(
+          Icons.delete_outline,
+          size: 18,
+          color: Colors.redAccent,
+        ),
+      ),
+    ],
+  );
+}
+
+class _EducationHeader extends StatelessWidget {
+  const _EducationHeader();
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff0a3025), Color(0xff10704f)],
+      ),
+    ),
+    child: Stack(
+      children: [
+        const Positioned(
+          right: -22,
+          bottom: -24,
+          child: Icon(Icons.radar, size: 144, color: Color(0x224de3a4)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'PANDUAN & EDUKASI SAMPAH',
+                style: TextStyle(
+                  color: Color(0xffa4efd2),
+                  letterSpacing: 1,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Edukasi Sampah',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 6),
+              Text(
+                'Belajar tentang sampah, pemilahan, dan cara penanganannya',
+                style: TextStyle(color: Color(0xffd5f2e7), fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: child,
+  );
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 19,
+      fontWeight: FontWeight.w700,
+      color: Color(0xff16241f),
+    ),
+  );
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.onAdd});
+  final String title;
+  final VoidCallback? onAdd;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _Heading(title)),
+      if (onAdd != null)
+        IconButton(
+          tooltip: 'Tambah',
+          onPressed: onAdd,
+          icon: const Icon(Icons.add_circle_outline, color: _green),
+        ),
+    ],
+  );
+}
+
+class _EmptyText extends StatelessWidget {
+  const _EmptyText();
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 12),
+    child: Text(
+      'Belum ada informasi yang tersedia.',
+      style: TextStyle(color: _muted, fontSize: 13),
+    ),
+  );
+}
+
+class _FlipFace extends StatelessWidget {
+  const _FlipFace({
+    required this.color,
+    required this.child,
+    this.showFlipIcon = false,
+  });
+  final Color color;
+  final Widget child;
+  final bool showFlipIcon;
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 154,
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: _border),
+    ),
+    child: Stack(
+      children: [
+        Align(child: child),
+        if (showFlipIcon)
+          const Positioned(
+            top: 0,
+            right: 0,
+            child: Icon(Icons.flip, size: 19, color: _muted),
+          ),
+      ],
+    ),
+  );
+}
+
+class _CategoryButton extends StatelessWidget {
+  const _CategoryButton({
+    required this.label,
+    required this.category,
+    required this.enabled,
+    required this.onTap,
+  });
+  final String label, category;
+  final bool enabled;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final color = _categoryColor(category);
+    final foreground = {'b3', 'kertas', 'residu'}.contains(category)
+        ? Colors.white
+        : _ink;
+    return SizedBox(
+      width: 95,
+      height: 58,
+      child: FilledButton(
+        onPressed: enabled ? onTap : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: foreground,
+          disabledBackgroundColor: color.withValues(alpha: .55),
+          disabledForegroundColor: foreground,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11),
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideTile extends StatelessWidget {
+  const _GuideTile({required this.guide, required this.actions});
+  final WasteGuide guide;
+  final Widget actions;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 8),
+    decoration: BoxDecoration(
+      border: Border.all(color: _border),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: ExpansionTile(
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              guide.name,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+          _categoryBadge(guide.category),
+          actions,
+        ],
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(
+                  text: 'Deskripsi: ',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(
+                  text: guide.description,
+                  style: const TextStyle(color: _muted),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.start,
+            style: const TextStyle(fontSize: 12, height: 1.4),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(
+                  text: 'Cara Penanganan: ',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(
+                  text: guide.handlingInstruction,
+                  style: const TextStyle(color: _muted),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.start,
+            style: const TextStyle(fontSize: 12, height: 1.4),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _categoryBadge(String key) {
+  final colors = _categoryColor(key);
+  final foreground = {'b3', 'kertas', 'residu'}.contains(key)
+      ? Colors.white
+      : _ink;
+  return Container(
+    margin: const EdgeInsets.only(right: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: colors,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      key.isEmpty ? key : '${key[0].toUpperCase()}${key.substring(1)}',
+      style: TextStyle(
+        color: foreground,
+        fontSize: 9,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
+Color _categoryColor(String key) => switch (key) {
+  'organik' => const Color(0xff34d399),
+  'anorganik' => const Color(0xfffacc15),
+  'kertas' => const Color(0xff1d4ed8),
+  'b3' => const Color(0xffb91c1c),
+  _ => const Color(0xff64748b),
+};
+Color _barColor(String level) => switch (level) {
+  'short' => const Color(0xff10b981),
+  'medium' => const Color(0xfff59e0b),
+  _ => const Color(0xffef4444),
+};
