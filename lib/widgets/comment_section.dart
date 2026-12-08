@@ -25,7 +25,8 @@ class CommentSection extends StatefulWidget {
 
 class CommentSectionState extends State<CommentSection> {
   late final CommentApiClient _client;
-  late Future<List<Comment>> _commentsFuture;
+  Future<List<Comment>>? _commentsFuture;
+  String? _lastToken;
 
   final TextEditingController _commentController = TextEditingController();
   bool _isSubmitting = false;
@@ -34,8 +35,16 @@ class CommentSectionState extends State<CommentSection> {
   void initState() {
     super.initState();
     _client = widget.apiClient ?? CommentApiClient();
-    final token = context.read<AuthState>().token;
-    _commentsFuture = _client.getComments(token: token);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = context.watch<AuthState>().token;
+    if (_commentsFuture == null || _lastToken != token) {
+      _lastToken = token;
+      _commentsFuture = _client.getComments(token: token);
+    }
   }
 
   Future<void> refreshComments() async {
@@ -43,6 +52,7 @@ class CommentSectionState extends State<CommentSection> {
     final future = _client.getComments(token: token);
     if (mounted) {
       setState(() {
+        _lastToken = token;
         _commentsFuture = future;
       });
     }
@@ -196,7 +206,9 @@ class CommentSectionState extends State<CommentSection> {
 
   @override
   Widget build(BuildContext context) {
-    final isStaff = context.watch<AuthState>().isStaff || widget.isStaff;
+    final authState = context.watch<AuthState>();
+    final activeUsername = authState.username ?? widget.username;
+    final isStaff = authState.isStaff || widget.isStaff;
 
     return FutureBuilder<List<Comment>>(
       future: _commentsFuture,
@@ -442,11 +454,11 @@ class CommentSectionState extends State<CommentSection> {
                 )
               else
                 ...comments.map((comment) {
-                  final initial = comment.user.isNotEmpty
-                      ? comment.user[0].toUpperCase()
+                  final initial = comment.username.isNotEmpty
+                      ? comment.username[0].toUpperCase()
                       : 'U';
-                  final isOwner = comment.user.toLowerCase() ==
-                      widget.username.toLowerCase();
+                  final isOwner = comment.username.toLowerCase() ==
+                      activeUsername.toLowerCase();
                   final canManage = isOwner || isStaff;
 
                   return Padding(
@@ -493,13 +505,34 @@ class CommentSectionState extends State<CommentSection> {
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      comment.user,
+                                      comment.username,
                                       style: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                         color: const Color(0xFF101F19),
                                       ),
                                     ),
+                                    if (comment.isStaff)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE7F0FE),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          'STAFF',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.5,
+                                            color: const Color(0xFF1D4ED8),
+                                          ),
+                                        ),
+                                      ),
                                     Text(
                                       '· ${_formatRelativeTime(comment.createdAt)}',
                                       style: GoogleFonts.plusJakartaSans(
@@ -508,6 +541,16 @@ class CommentSectionState extends State<CommentSection> {
                                         color: const Color(0xFF8CA096),
                                       ),
                                     ),
+                                    if (comment.isEdited)
+                                      Text(
+                                        '(diedit)',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          fontStyle: FontStyle.italic,
+                                          color: const Color(0xFF8CA096),
+                                        ),
+                                      ),
                                   ],
                                 ),
                                 const SizedBox(height: 4),

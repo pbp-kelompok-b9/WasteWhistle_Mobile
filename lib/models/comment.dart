@@ -6,9 +6,11 @@ part 'comment.g.dart';
 class Comment {
   const Comment({
     required this.id,
-    required this.user,
+    required this.username,
     required this.content,
     required this.createdAt,
+    this.isStaff = false,
+    this.isEdited = false,
   });
 
   factory Comment.fromJson(Map<String, dynamic> json) => _$CommentFromJson(json);
@@ -16,9 +18,15 @@ class Comment {
   @JsonKey(includeToJson: false)
   final int id;
 
-  final String user;
+  final String username;
   final String content;
   final DateTime createdAt;
+
+  @JsonKey(defaultValue: false, includeToJson: false)
+  final bool isStaff;
+
+  @JsonKey(defaultValue: false, includeToJson: false)
+  final bool isEdited;
 
   Map<String, dynamic> toJson() => _$CommentToJson(this);
 }
