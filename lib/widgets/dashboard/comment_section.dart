@@ -28,6 +28,7 @@ class CommentSectionState extends State<CommentSection> {
   Future<List<Comment>>? _commentsFuture;
   String? _lastToken;
 
+  final ScrollController _scrollController = ScrollController();
   final TextEditingController _commentController = TextEditingController();
   bool _isSubmitting = false;
 
@@ -363,7 +364,9 @@ class CommentSectionState extends State<CommentSection> {
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Scrollbar(
+        controller: _scrollController,
         child: ListView.separated(
+          controller: _scrollController,
           shrinkWrap: true,
           primary: false,
           itemCount: comments.length,
@@ -518,6 +521,7 @@ class CommentSectionState extends State<CommentSection> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _commentController.dispose();
     super.dispose();
   }
