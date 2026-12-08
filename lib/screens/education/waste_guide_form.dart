@@ -86,66 +86,76 @@ class _WasteGuideFormPageState extends State<WasteGuideFormPage> {
 
   @override
   Widget build(BuildContext context) => educationFormScaffold(
-    title: widget.guide == null
-        ? 'Tambah Panduan Sampah'
-        : 'Edit Panduan Sampah',
     body: SafeArea(
-      child: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            TextFormField(
-              controller: _name,
+      child: educationFormLayout(
+        formKey: _formKey,
+        heroTitle: widget.guide == null
+            ? 'Tambah Panduan Sampah'
+            : 'Edit Panduan Sampah',
+        heroCaption: 'PANDUAN & EDUKASI SAMPAH',
+        heroSubtitle: 'Lengkapi panduan pemilahan dan penanganan sampah',
+        sectionIcon: Icons.recycling_outlined,
+        sectionTitle: 'Informasi Panduan Sampah',
+        sectionSubtitle: 'Isi identitas, kategori, dan langkah penanganannya',
+        fields: [
+          TextFormField(
+            controller: _name,
+            maxLength: 100,
+            style: educationFormInputTextStyle(),
+            decoration: educationFormDecoration(
+              'Nama sampah',
               maxLength: 100,
-              style: const TextStyle(fontSize: 13, color: educationFormInk),
-              decoration: educationFormDecoration(
-                'Nama sampah',
-                maxLength: 100,
-              ),
-              validator: _required,
+              prefixIcon: const Icon(Icons.delete_outline, size: 18),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: educationFormDecoration('Kategori sampah'),
-              items: WasteGuide.categories.entries
-                  .map(
-                    (item) => DropdownMenuItem(
-                      value: item.key,
-                      child: Text(item.value, style: const TextStyle(fontSize: 13)),
-                    ),
-                  )
-                  .toList(),
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _category = value ?? 'organik'),
+            validator: _required,
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _category,
+            decoration: educationFormDecoration(
+              'Kategori sampah',
+              prefixIcon: const Icon(Icons.category_outlined, size: 18),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _description,
-              maxLines: 3,
-              style: const TextStyle(fontSize: 13, color: educationFormInk),
-              decoration: educationFormDecoration('Deskripsi sampah'),
-              validator: _required,
+            items: WasteGuide.categories.entries
+                .map(
+                  (item) => DropdownMenuItem(
+                    value: item.key,
+                    child: Text(item.value),
+                  ),
+                )
+                .toList(),
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _category = value ?? 'organik'),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _description,
+            maxLines: 3,
+            style: educationFormInputTextStyle(),
+            decoration: educationFormDecoration(
+              'Deskripsi sampah',
+              prefixIcon: const Icon(Icons.info_outline, size: 18),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _instruction,
-              maxLines: 3,
-              style: const TextStyle(fontSize: 13, color: educationFormInk),
-              decoration: educationFormDecoration(
-                'Instruksi penanganan sampah',
-              ),
-              validator: _required,
+            validator: _required,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _instruction,
+            maxLines: 3,
+            style: educationFormInputTextStyle(),
+            decoration: educationFormDecoration(
+              'Instruksi penanganan sampah',
+              prefixIcon: const Icon(Icons.handyman_outlined, size: 18),
             ),
-            const SizedBox(height: 24),
-            educationFormSubmitButton(
-              saving: _saving,
-              onPressed: _saving ? null : _submit,
-              label: widget.guide == null ? 'Tambah' : 'Simpan perubahan',
-            ),
-          ],
+            validator: _required,
+          ),
+        ],
+        actions: educationFormSubmitButton(
+          saving: _saving,
+          onPressed: _saving ? null : _submit,
+          onCancel: () => Navigator.pop(context),
+          label: widget.guide == null ? 'Tambah' : 'Simpan perubahan',
         ),
       ),
     ),
