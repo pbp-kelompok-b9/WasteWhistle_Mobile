@@ -8,7 +8,6 @@ import '../services/auth_state.dart';
 import '../services/rewards_api.dart';
 import '../widgets/rewards/catalog_controls.dart';
 import '../widgets/rewards/catalog_states.dart';
-import '../widgets/rewards/more_points_card.dart';
 import '../widgets/rewards/points_card.dart';
 import '../widgets/rewards/reward_card.dart';
 import '../widgets/rewards/rewards_hero.dart';
@@ -524,12 +523,6 @@ class _RewardsPageState extends State<RewardsPage> {
                       onUse: _useVoucher,
                     );
                   },
-                ),
-                const SizedBox(height: 12),
-                MorePointsCard(
-                  onTap: () => _showMessage(
-                    'Misi dan manfaat tambahan akan segera hadir.',
-                  ),
                 ),
               ],
             ),
