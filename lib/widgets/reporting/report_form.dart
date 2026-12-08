@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:wastewhistle_mobile/models/waste_report.dart';
+import 'package:wastewhistle_mobile/config.dart';
 import 'package:wastewhistle_mobile/services/report_api_client.dart';
 import 'package:wastewhistle_mobile/widgets/bottom_navigation.dart';
 import 'package:wastewhistle_mobile/widgets/page_hero.dart';
@@ -13,7 +14,7 @@ import 'report_map.dart';
 import 'report_photo.dart';
 
 const reportGreen = Color(0xff006c49);
-const reportSurface = Color(0xfff7f9f8);
+const reportSurface = appBackgroundColor;
 
 class ReportBanner extends StatelessWidget {
   const ReportBanner(

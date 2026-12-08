@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../config.dart';
+
 class RewardsColors {
   const RewardsColors._();
 
@@ -9,7 +11,7 @@ class RewardsColors {
   static const Color mint = Color(0xFFE7F6EE);
   static const Color mintSoft = Color(0xFFF3FAF6);
   static const Color mintBorder = Color(0xFFD5E9DE);
-  static const Color background = Color(0xFFF4F8F5);
+  static const Color background = appBackgroundColor;
   static const Color ink = Color(0xFF10231B);
   static const Color muted = Color(0xFF5D6F66);
   static const Color border = Color(0xFFDCEAE2);

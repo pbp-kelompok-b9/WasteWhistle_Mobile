@@ -72,7 +72,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
             const SizedBox(height: 9),
             ..._filteredBanks.map(
               (bank) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 16),
                 child: _buildBankCard(bank),
               ),
             ),

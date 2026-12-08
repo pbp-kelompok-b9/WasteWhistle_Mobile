@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'config.dart';
 import 'services/api_client.dart';
 import 'services/auth_state.dart';
 
@@ -10,7 +11,6 @@ import 'screens/register_screen.dart';
 import 'screens/login_screen.dart';
 
 const _green = Color(0xff006c49);
-const _background = Color(0xfff8f8fd);
 
 void main() => runApp(const MyApp());
 
@@ -34,9 +34,9 @@ class MyApp extends StatelessWidget {
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: _green,
-            secondary: _background,
+            secondary: appBackgroundColor,
           ),
-          scaffoldBackgroundColor: _background, // background utama
+          scaffoldBackgroundColor: appBackgroundColor,
           useMaterial3: true,
           textTheme: GoogleFonts.plusJakartaSansTextTheme(),
         ),
