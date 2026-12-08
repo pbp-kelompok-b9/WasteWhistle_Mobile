@@ -369,9 +369,6 @@ class _RewardsPageState extends State<RewardsPage> {
                 RewardsQuickActions(
                   summaryFuture: _summaryFuture,
                   onVoucherTap: _scrollToVouchers,
-                  onProfileTap: () => _showMessage(
-                    'Profil pengguna belum tersedia di versi mobile.',
-                  ),
                 ),
                 const SizedBox(height: 10),
                 const RewardsHero(),

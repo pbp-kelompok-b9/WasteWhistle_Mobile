@@ -112,12 +112,10 @@ class RewardsQuickActions extends StatelessWidget {
     super.key,
     required this.summaryFuture,
     required this.onVoucherTap,
-    required this.onProfileTap,
   });
 
   final Future<RewardSummary> summaryFuture;
   final VoidCallback onVoucherTap;
-  final VoidCallback onProfileTap;
 
   @override
   Widget build(BuildContext context) {
@@ -135,28 +133,6 @@ class RewardsQuickActions extends StatelessWidget {
               onTap: onVoucherTap,
             );
           },
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: Colors.white,
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onProfileTap,
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: RewardsColors.border),
-              ),
-              child: const Icon(
-                Icons.person_outline,
-                size: 17,
-                color: RewardsColors.green700,
-              ),
-            ),
-          ),
         ),
       ],
     );
