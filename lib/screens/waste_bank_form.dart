@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:wastewhistle_mobile/models/waste_bank.dart';
-import 'package:wastewhistle_mobile/reporting/report_form.dart';
+import 'package:wastewhistle_mobile/widgets/reporting/report_form.dart';
 import 'package:wastewhistle_mobile/services/auth_state.dart';
 import 'package:wastewhistle_mobile/services/directory_api_client.dart';
 import 'package:wastewhistle_mobile/widgets/auth_guard.dart';
