@@ -5,6 +5,7 @@ import '../../models/education/waste_guide.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_state.dart';
 import '../../widgets/auth_guard.dart';
+import 'education_form_style.dart';
 
 class WasteGuideFormPage extends StatefulWidget {
   const WasteGuideFormPage({super.key, this.guide});
@@ -25,8 +26,8 @@ class _WasteGuideFormPageState extends State<WasteGuideFormPage> {
   );
   late String _category =
       WasteGuide.categories.containsKey(widget.guide?.category)
-          ? widget.guide!.category
-          : 'organik';
+      ? widget.guide!.category
+      : 'organik';
   bool _saving = false;
 
   @override
@@ -84,72 +85,68 @@ class _WasteGuideFormPageState extends State<WasteGuideFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.guide == null ? 'Tambah Panduan Sampah' : 'Edit Panduan Sampah',
-      ),
-    ),
-    body: Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextFormField(
-            controller: _name,
-            maxLength: 100,
-            decoration: const InputDecoration(
-              labelText: 'Nama sampah',
-              border: OutlineInputBorder(),
+  Widget build(BuildContext context) => educationFormScaffold(
+    title: widget.guide == null
+        ? 'Tambah Panduan Sampah'
+        : 'Edit Panduan Sampah',
+    body: SafeArea(
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            TextFormField(
+              controller: _name,
+              maxLength: 100,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration(
+                'Nama sampah',
+                maxLength: 100,
+              ),
+              validator: _required,
             ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(
-              labelText: 'Kategori sampah',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: educationFormDecoration('Kategori sampah'),
+              items: WasteGuide.categories.entries
+                  .map(
+                    (item) => DropdownMenuItem(
+                      value: item.key,
+                      child: Text(item.value, style: const TextStyle(fontSize: 13)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _category = value ?? 'organik'),
             ),
-            items: WasteGuide.categories.entries
-                .map(
-                  (item) => DropdownMenuItem(
-                    value: item.key,
-                    child: Text(item.value),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) =>
-                setState(() => _category = value ?? 'organik'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _description,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Deskripsi sampah',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _description,
+              maxLines: 3,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration('Deskripsi sampah'),
+              validator: _required,
             ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _instruction,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Instruksi penanganan sampah',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _instruction,
+              maxLines: 3,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration(
+                'Instruksi penanganan sampah',
+              ),
+              validator: _required,
             ),
-            validator: _required,
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _submit,
-            child: _saving
-                ? const CircularProgressIndicator()
-                : Text(widget.guide == null ? 'Tambah' : 'Simpan perubahan'),
-          ),
-        ],
+            const SizedBox(height: 24),
+            educationFormSubmitButton(
+              saving: _saving,
+              onPressed: _saving ? null : _submit,
+              label: widget.guide == null ? 'Tambah' : 'Simpan perubahan',
+            ),
+          ],
+        ),
       ),
     ),
   );
