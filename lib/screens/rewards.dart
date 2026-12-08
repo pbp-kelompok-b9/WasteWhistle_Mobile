@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/reward.dart';
 import '../models/reward_summary.dart';
+import '../services/auth_state.dart';
 import '../services/rewards_api.dart';
 import '../widgets/rewards/catalog_controls.dart';
 import '../widgets/rewards/catalog_states.dart';
@@ -37,6 +39,8 @@ class _RewardsPageState extends State<RewardsPage> {
   String _selectedCategory = '';
   String _searchQuery = '';
   int? _maxPoints;
+  String? _token;
+  String? _lastAuthToken;
   Timer? _maxPointsDebounce;
 
   @override
@@ -45,6 +49,25 @@ class _RewardsPageState extends State<RewardsPage> {
     _api = widget.api ?? RewardsApi();
     _rewardsFuture = _api.getRewards();
     _summaryFuture = _api.getMyRewards();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = context.watch<AuthState>().token;
+    if (token == _lastAuthToken) {
+      return;
+    }
+    _lastAuthToken = token;
+    _token = token;
+    setState(() {
+      _rewardsFuture = _api.getRewards(
+        kategori: _selectedCategory,
+        maksPoin: _maxPoints,
+        token: token,
+      );
+      _summaryFuture = _api.getMyRewards(token: token);
+    });
   }
 
   @override
@@ -59,8 +82,9 @@ class _RewardsPageState extends State<RewardsPage> {
     final rewardsFuture = _api.getRewards(
       kategori: _selectedCategory,
       maksPoin: _maxPoints,
+      token: _token,
     );
-    final summaryFuture = _api.getMyRewards();
+    final summaryFuture = _api.getMyRewards(token: _token);
 
     if (!mounted) {
       return;
@@ -82,13 +106,14 @@ class _RewardsPageState extends State<RewardsPage> {
       _rewardsFuture = _api.getRewards(
         kategori: _selectedCategory,
         maksPoin: _maxPoints,
+        token: _token,
       );
     });
   }
 
   void _reloadSummary() {
     setState(() {
-      _summaryFuture = _api.getMyRewards();
+      _summaryFuture = _api.getMyRewards(token: _token);
     });
   }
 
@@ -101,6 +126,7 @@ class _RewardsPageState extends State<RewardsPage> {
       _rewardsFuture = _api.getRewards(
         kategori: kategori,
         maksPoin: _maxPoints,
+        token: _token,
       );
     });
   }
@@ -127,6 +153,7 @@ class _RewardsPageState extends State<RewardsPage> {
         _rewardsFuture = _api.getRewards(
           kategori: _selectedCategory,
           maksPoin: normalized,
+          token: _token,
         );
       });
     });
@@ -140,7 +167,7 @@ class _RewardsPageState extends State<RewardsPage> {
       _selectedCategory = '';
       _searchQuery = '';
       _maxPoints = null;
-      _rewardsFuture = _api.getRewards();
+      _rewardsFuture = _api.getRewards(token: _token);
     });
   }
 
@@ -198,6 +225,10 @@ class _RewardsPageState extends State<RewardsPage> {
     if (_redeemingIds.contains(reward.id)) {
       return;
     }
+    if (_token == null) {
+      _showMessage('Silakan login terlebih dahulu untuk menukar hadiah.');
+      return;
+    }
 
     final shouldRedeem = await showDialog<bool>(
       context: context,
@@ -236,7 +267,7 @@ class _RewardsPageState extends State<RewardsPage> {
     });
 
     try {
-      final message = await _api.redeemReward(reward.id);
+      final message = await _api.redeemReward(reward.id, token: _token);
       if (!mounted) {
         return;
       }
