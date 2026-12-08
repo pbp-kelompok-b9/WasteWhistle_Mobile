@@ -17,9 +17,8 @@ class ApiException implements Exception {
 }
 
 class RewardsApi {
-  RewardsApi({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      baseUrl = baseUrl ?? apiBaseUrl;
+  RewardsApi({http.Client? client, this.baseUrl = apiBaseUrl})
+    : _client = client ?? http.Client();
 
   final http.Client _client;
   final String baseUrl;
