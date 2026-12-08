@@ -212,7 +212,7 @@ class RewardCard extends StatelessWidget {
   Widget _buildBody() {
     final status = _statusStyle();
     final buttonLabel = reward.terkunci
-        ? 'Terunci (Lv${reward.levelMinimal})'
+        ? 'Terkunci (Lv${reward.levelMinimal})'
         : reward.stok <= 0
         ? 'Stok Habis'
         : 'Tukar';
