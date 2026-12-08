@@ -24,11 +24,19 @@ class RewardsApi {
   final http.Client _client;
   final String baseUrl;
 
+  static const String _rewardsPath = '/reward-api/v1/rewards';
+
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  Map<String, String> _headers({String? token}) => {
+    'Accept': 'application/json',
+    if (token != null && token.isNotEmpty) 'Authorization': 'Token $token',
+  };
 
   Future<List<Reward>> getRewards({
     String kategori = '',
     int? maksPoin,
+    String? token,
   }) async {
     final query = <String, String>{};
     if (kategori.isNotEmpty) {
@@ -38,30 +46,30 @@ class RewardsApi {
       query['maks_poin'] = '$maksPoin';
     }
 
-    final path = '/rewards/api/rewards/';
+    final path = '$_rewardsPath/';
     final uri = query.isEmpty
         ? _uri(path)
         : _uri(path).replace(queryParameters: query);
-    final response = await _client.get(
-      uri,
-      headers: const {'Accept': 'application/json'},
-    );
+    final response = await _client.get(uri, headers: _headers(token: token));
     _ensureSuccess(response);
 
     final decoded = jsonDecode(response.body);
-    if (decoded is! List) {
+    final raw = decoded is Map<String, dynamic> && decoded['results'] is List
+        ? decoded['results'] as List
+        : decoded;
+    if (raw is! List) {
       throw const ApiException(200, 'Format katalog hadiah tidak valid.');
     }
-    return decoded
+    return raw
         .whereType<Map<String, dynamic>>()
         .map(Reward.fromJson)
         .toList(growable: false);
   }
 
-  Future<RewardSummary> getMyRewards() async {
+  Future<RewardSummary> getMyRewards({String? token}) async {
     final response = await _client.get(
-      _uri('/rewards/api/saya/'),
-      headers: const {'Accept': 'application/json'},
+      _uri('$_rewardsPath/me/'),
+      headers: _headers(token: token),
     );
     _ensureSuccess(response);
 
@@ -72,16 +80,23 @@ class RewardsApi {
     return RewardSummary.fromJson(decoded);
   }
 
-  Future<String> redeemReward(String id) async {
+  Future<String> redeemReward(String id, {String? token}) async {
     final response = await _client.post(
-      _uri('/rewards/api/rewards/$id/tukar/'),
-      headers: const {'Accept': 'application/json'},
+      _uri('$_rewardsPath/$id/redeem/'),
+      headers: _headers(token: token),
     );
     _ensureSuccess(response);
 
     final decoded = jsonDecode(response.body);
-    if (decoded is Map<String, dynamic> && decoded['message'] is String) {
-      return decoded['message'] as String;
+    if (decoded is Map<String, dynamic>) {
+      final message = decoded['message'];
+      if (message is String && message.trim().isNotEmpty) {
+        return message;
+      }
+      final kode = decoded['kode'];
+      if (kode is String && kode.trim().isNotEmpty) {
+        return 'Berhasil menukar. Kode vouchermu: ${kode.trim()}';
+      }
     }
     return 'Hadiah berhasil ditukar.';
   }
