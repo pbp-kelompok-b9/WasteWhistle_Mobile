@@ -64,12 +64,13 @@ class _WasteBankPageState extends State<WasteBankPage> {
             Text(
               'Daftar Bank Sampah',
               style: GoogleFonts.plusJakartaSans(
-                color: _ink,
-                fontSize: 18,
+                fontSize: 19,
                 fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: const Color(0xFF101F19),
               ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 16),
             ..._filteredBanks.map(
               (bank) => Padding(
                 padding: const EdgeInsets.only(bottom: 16),
@@ -160,9 +161,9 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 bank.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: _ink,
                 ),
               ),
@@ -211,7 +212,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
               children: [
                 Text(
                   'Punya info bank sampah baru?',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: _ink,
