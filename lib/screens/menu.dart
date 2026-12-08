@@ -397,27 +397,33 @@ Widget _buildHomeTab(String activeUsername, bool isStaff) {
         ),
         actions: [
           if (isLoggedIn)
-            IconButton(
-              tooltip: 'Keluar',
-              icon: const Icon(Icons.logout),
-              onPressed: () async {
-                await context.read<AuthState>().logout();
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Berhasil keluar.')),
-                );
-              },
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: IconButton(
+                tooltip: 'Keluar',
+                icon: const Icon(Icons.logout),
+                onPressed: () async {
+                  await context.read<AuthState>().logout();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Berhasil keluar.')),
+                  );
+                },
+              ),
             )
           else
-            IconButton(
-              tooltip: 'Masuk',
-              icon: const Icon(Icons.login),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                );
-              },
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: IconButton(
+                tooltip: 'Masuk',
+                icon: const Icon(Icons.login),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  );
+                },
+              ),
             ),
         ],
         backgroundColor: Theme.of(context).colorScheme.secondary,
