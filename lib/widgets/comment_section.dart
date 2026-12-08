@@ -454,10 +454,10 @@ class CommentSectionState extends State<CommentSection> {
                 )
               else
                 ...comments.map((comment) {
-                  final initial = comment.user.isNotEmpty
-                      ? comment.user[0].toUpperCase()
+                  final initial = comment.username.isNotEmpty
+                      ? comment.username[0].toUpperCase()
                       : 'U';
-                  final isOwner = comment.user.toLowerCase() ==
+                  final isOwner = comment.username.toLowerCase() ==
                       activeUsername.toLowerCase();
                   final canManage = isOwner || isStaff;
 
@@ -505,13 +505,34 @@ class CommentSectionState extends State<CommentSection> {
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      comment.user,
+                                      comment.username,
                                       style: GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                         color: const Color(0xFF101F19),
                                       ),
                                     ),
+                                    if (comment.isStaff)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE7F0FE),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          'STAFF',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.5,
+                                            color: const Color(0xFF1D4ED8),
+                                          ),
+                                        ),
+                                      ),
                                     Text(
                                       '· ${_formatRelativeTime(comment.createdAt)}',
                                       style: GoogleFonts.plusJakartaSans(
@@ -520,6 +541,16 @@ class CommentSectionState extends State<CommentSection> {
                                         color: const Color(0xFF8CA096),
                                       ),
                                     ),
+                                    if (comment.isEdited)
+                                      Text(
+                                        '(diedit)',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          fontStyle: FontStyle.italic,
+                                          color: const Color(0xFF8CA096),
+                                        ),
+                                      ),
                                   ],
                                 ),
                                 const SizedBox(height: 4),
