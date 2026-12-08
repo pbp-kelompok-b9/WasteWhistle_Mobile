@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:wastewhistle_mobile/models/waste_report.dart';
 
-class ReportListSection extends StatelessWidget {
+class ReportListSection extends StatefulWidget {
   final List<WasteReport> reports;
   final Set<int> myReportIds;
   final bool isStaff;
@@ -24,6 +24,19 @@ class ReportListSection extends StatelessWidget {
     this.onResolveReport,
     this.onDeleteReport,
   });
+
+  @override
+  State<ReportListSection> createState() => _ReportListSectionState();
+}
+
+class _ReportListSectionState extends State<ReportListSection> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   String _formatRelativeTime(DateTime dt) {
     final local = dt.toLocal();
@@ -83,7 +96,7 @@ class ReportListSection extends StatelessWidget {
                 ),
               ),
               Text(
-                '${reports.length} laporan',
+                '${widget.reports.length} laporan',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -93,14 +106,14 @@ class ReportListSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          if (isLoading && reports.isEmpty)
+          if (widget.isLoading && widget.reports.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: CircularProgressIndicator(color: Color(0xFF006C49)),
               ),
             )
-          else if (reports.isEmpty)
+          else if (widget.reports.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
               decoration: BoxDecoration(
@@ -123,18 +136,20 @@ class ReportListSection extends StatelessWidget {
             )
           else
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxListHeight),
+              constraints: BoxConstraints(maxHeight: widget.maxListHeight),
               child: Scrollbar(
+                controller: _scrollController,
                 child: ListView.separated(
+                  controller: _scrollController,
                   shrinkWrap: true,
                   primary: false,
-                  itemCount: reports.length,
+                  itemCount: widget.reports.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
-                    final report = reports[index];
-                    final isMine =
-                        report.isMine || myReportIds.contains(report.id);
-                    final canManage = isStaff || isMine;
+                    final report = widget.reports[index];
+                    final isMine = report.isMine ||
+                        widget.myReportIds.contains(report.id);
+                    final canManage = widget.isStaff || isMine;
                     final relativeTime = _formatRelativeTime(report.createdAt);
                     final locationNote = report.locationNote.trim();
                     final description = report.description.trim();
@@ -145,9 +160,9 @@ class ReportListSection extends StatelessWidget {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
                         hoverColor: const Color(0xFFF0F6F2),
-                        onTap: onSelectReport == null
+                        onTap: widget.onSelectReport == null
                             ? null
-                            : () => onSelectReport!(report),
+                            : () => widget.onSelectReport!(report),
                         child: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
@@ -305,7 +320,7 @@ class ReportListSection extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     if (!report.isResolved &&
-                                        onResolveReport != null)
+                                        widget.onResolveReport != null)
                                       IconButton(
                                         tooltip: 'Tandai Selesai',
                                         visualDensity: VisualDensity.compact,
@@ -320,9 +335,9 @@ class ReportListSection extends StatelessWidget {
                                           color: Color(0xFF0C4A35),
                                         ),
                                         onPressed: () =>
-                                            onResolveReport!(report),
+                                            widget.onResolveReport!(report),
                                       ),
-                                    if (onDeleteReport != null)
+                                    if (widget.onDeleteReport != null)
                                       IconButton(
                                         tooltip: 'Hapus laporan',
                                         visualDensity: VisualDensity.compact,
@@ -337,7 +352,7 @@ class ReportListSection extends StatelessWidget {
                                           color: Color(0xFFE5484D),
                                         ),
                                         onPressed: () =>
-                                            onDeleteReport!(report),
+                                            widget.onDeleteReport!(report),
                                       ),
                                   ],
                                 ),
