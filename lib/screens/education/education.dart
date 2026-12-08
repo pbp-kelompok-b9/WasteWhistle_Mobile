@@ -1,4 +1,5 @@
 import 'package:flip_card/flip_card.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/link.dart';
@@ -10,6 +11,7 @@ import '../../models/education/waste_guide.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_state.dart';
 import '../../widgets/auth_guard.dart';
+import '../../widgets/page_hero.dart';
 import 'decomposition_form.dart';
 import 'myth_or_fact_form.dart';
 import 'waste_guide_form.dart';
@@ -299,7 +301,8 @@ class _EducationPageState extends State<EducationPage> {
         child: FutureBuilder<void>(
           future: _loading,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done)
+              return const Center(child: CircularProgressIndicator());
             if (snapshot.hasError) {
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
@@ -324,27 +327,22 @@ class _EducationPageState extends State<EducationPage> {
               );
             }
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
               children: [
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 540),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _EducationHeader(),
-                        const SizedBox(height: 16),
-                        _quizSection(),
-                        const SizedBox(height: 16),
-                        _decompositionSection(canManage),
-                        const SizedBox(height: 16),
-                        _guideSection(filteredGuides, canManage),
-                        const SizedBox(height: 16),
-                        _mythSection(canManage),
-                      ],
-                    ),
-                  ),
+                const PageHero(
+                  caption: 'Panduan & Edukasi Sampah',
+                  title: 'Edukasi Sampah',
+                  subtitle: 'Belajar tentang sampah, pemilahan, dan cara penanganannya',
+                  icon: Icons.cast_for_education,
                 ),
+                const SizedBox(height: 16),
+                _quizSection(),
+                const SizedBox(height: 16),
+                _decompositionSection(canManage),
+                const SizedBox(height: 16),
+                _guideSection(filteredGuides, canManage),
+                const SizedBox(height: 16),
+                _mythSection(canManage),
               ],
             );
           },
@@ -481,7 +479,7 @@ class _EducationPageState extends State<EducationPage> {
                     flex: 3,
                     child: Text(
                       item.materialName,
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 13),
                     ),
                   ),
                   Expanded(
@@ -505,7 +503,7 @@ class _EducationPageState extends State<EducationPage> {
                       item.formattedDuration,
                       textAlign: TextAlign.end,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -537,12 +535,43 @@ class _EducationPageState extends State<EducationPage> {
           onAdd: canManage ? () => _openForm(const WasteGuideFormPage()) : null,
         ),
         const SizedBox(height: 16),
-        TextField(
-          onChanged: (value) => setState(() => _search = value.trim()),
-          decoration: InputDecoration(
-            hintText: 'Cari berdasarkan nama sampah...',
-            prefixIcon: const Icon(Icons.search, size: 20),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: _border),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D002115),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                size: 17,
+                color: Color(0xFF42534D),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  onChanged: (value) => setState(() => _search = value.trim()),
+                  style: GoogleFonts.inter(fontSize: 14, color: _ink),
+                  decoration: InputDecoration(
+                    hintText: 'Cari berdasarkan nama sampah...',
+                    hintStyle: TextStyle(fontSize: 13, color: _muted),
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
@@ -576,82 +605,115 @@ class _EducationPageState extends State<EducationPage> {
       if (_myths.isEmpty)
         const _EmptyText()
       else
-        ..._myths.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Column(
-              children: [
-                if (canManage)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: _itemActions(
-                      onEdit: () => _openForm(MythOrFactFormPage(item: item)),
-                      onDelete: () =>
-                          _delete('myths-facts', item.id, item.statement),
-                    ),
-                  ),
-                FlipCard(
-                  direction: FlipDirection.HORIZONTAL,
-                  speed: 500,
-                  front: _FlipFace(
-                    showFlipIcon: true,
-                    color: Colors.white,
-                    child: Text(
-                      item.statement,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 900
+                ? 3
+                : constraints.maxWidth >= 600
+                ? 2
+                : 1;
+            const spacing = 12.0;
+            final itemWidth =
+                (constraints.maxWidth - spacing * (columns - 1)) / columns;
+            final itemHeight = 154.0 + (canManage ? 34 : 0);
+
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _myths.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: spacing,
+                mainAxisSpacing: spacing,
+                childAspectRatio: itemWidth / itemHeight,
+              ),
+              itemBuilder: (context, index) {
+                final item = _myths[index];
+                return Column(
+                  children: [
+                    if (canManage)
+                      SizedBox(
+                        height: 34,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _itemActions(
+                            onEdit: () =>
+                                _openForm(MythOrFactFormPage(item: item)),
+                            onDelete: () =>
+                                _delete('myths-facts', item.id, item.statement),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  back: _FlipFace(
-                    color: const Color(0xff0b3b2e),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.isMyth ? 'Mitos' : 'Fakta',
+                    FlipCard(
+                      direction: FlipDirection.HORIZONTAL,
+                      speed: 500,
+                      front: _FlipFace(
+                        showFlipIcon: true,
+                        color: Colors.white,
+                        child: Text(
+                          item.statement,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            color: Color(0xffb9f2cd),
+                            color: _ink,
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            child: Text(
-                              item.explanation,
+                      ),
+                      back: _FlipFace(
+                        color: const Color(0xff0b3b2e),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.isMyth ? 'Mitos' : 'Fakta',
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
+                                color: Color(0xffb9f2cd),
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 6),
+                            Expanded(
+                              child: SingleChildScrollView(
+                                child: Text(
+                                  item.explanation,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (item.sourceUrl.isNotEmpty)
+                              Link(
+                                uri: Uri.tryParse(item.sourceUrl),
+                                target: LinkTarget.blank,
+                                builder: (context, followLink) =>
+                                    TextButton.icon(
+                                      onPressed: followLink,
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: const Color(
+                                          0xffb9f2cd,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        alignment: Alignment.centerLeft,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.open_in_new,
+                                        size: 15,
+                                      ),
+                                      label: const Text('Lihat Detail →'),
+                                    ),
+                              ),
+                          ],
                         ),
-                        if (item.sourceUrl.isNotEmpty)
-                          Link(
-                            uri: Uri.tryParse(item.sourceUrl),
-                            target: LinkTarget.blank,
-                            builder: (context, followLink) => TextButton.icon(
-                              onPressed: followLink,
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xffb9f2cd),
-                                padding: EdgeInsets.zero,
-                                alignment: Alignment.centerLeft,
-                              ),
-                              icon: const Icon(Icons.open_in_new, size: 15),
-                              label: const Text('Lihat Detail →'),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+                  ],
+                );
+              },
+            );
+          },
         ),
     ],
   );
@@ -682,62 +744,6 @@ class _EducationPageState extends State<EducationPage> {
   );
 }
 
-class _EducationHeader extends StatelessWidget {
-  const _EducationHeader();
-  @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xff0a3025), Color(0xff10704f)],
-      ),
-    ),
-    child: Stack(
-      children: [
-        const Positioned(
-          right: -22,
-          bottom: -24,
-          child: Icon(Icons.radar, size: 144, color: Color(0x224de3a4)),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(
-                'PANDUAN & EDUKASI SAMPAH',
-                style: TextStyle(
-                  color: Color(0xffa4efd2),
-                  letterSpacing: 1,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Edukasi Sampah',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Belajar tentang sampah, pemilahan, dan cara penanganannya',
-                style: TextStyle(color: Color(0xffd5f2e7), fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _Card extends StatelessWidget {
   const _Card({required this.child});
   final Widget child;
@@ -747,6 +753,15 @@ class _Card extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: const Color(0x0A002115), width: 0.8),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x12002115),
+          blurRadius: 12,
+          spreadRadius: 1,
+          offset: Offset(0, 3),
+        ),
+      ],
     ),
     child: child,
   );
@@ -759,7 +774,7 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: const TextStyle(
-      fontSize: 19,
+      fontSize: 18,
       fontWeight: FontWeight.w700,
       color: Color(0xff16241f),
     ),

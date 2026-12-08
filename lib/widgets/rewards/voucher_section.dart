@@ -45,7 +45,7 @@ class VoucherSection extends StatelessWidget {
               const Text(
                 'Voucher Saya',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: RewardsColors.ink,
                 ),
@@ -56,7 +56,7 @@ class VoucherSection extends StatelessWidget {
                   '(Redeemed)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 9.5, color: RewardsColors.muted),
+                  style: TextStyle(fontSize: 11, color: RewardsColors.muted),
                 ),
               ),
               if (loading)
@@ -81,7 +81,7 @@ class VoucherSection extends StatelessWidget {
                   child: Text(
                     '${redemptions.length} Aktif',
                     style: const TextStyle(
-                      fontSize: 8.5,
+                      fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: RewardsColors.green900,
                     ),
@@ -169,7 +169,7 @@ class _VoucherTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: RewardsColors.ink,
                   ),
@@ -180,7 +180,7 @@ class _VoucherTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: 11,
                     letterSpacing: 0.2,
                     color: RewardsColors.muted,
                   ),
@@ -203,7 +203,7 @@ class _VoucherTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 textStyle: const TextStyle(
-                  fontSize: 9.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -257,7 +257,7 @@ class _VoucherError extends StatelessWidget {
           const Expanded(
             child: Text(
               'Gagal memuat voucher.',
-              style: TextStyle(fontSize: 10.5, color: RewardsColors.muted),
+              style: TextStyle(fontSize: 12, color: RewardsColors.muted),
             ),
           ),
           TextButton(
@@ -270,7 +270,7 @@ class _VoucherError extends StatelessWidget {
             ),
             child: const Text(
               'Coba lagi',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -297,10 +297,10 @@ class _VoucherEmpty extends StatelessWidget {
           Icon(Icons.redeem_outlined, size: 22, color: RewardsColors.muted),
           SizedBox(height: 6),
           Text(
-            'Belum ada voucher yang ditukar.',
+            'Belum ada voucher yang ditukar',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
               color: RewardsColors.ink,
             ),
@@ -309,7 +309,7 @@ class _VoucherEmpty extends StatelessWidget {
           Text(
             'Tukar poinmu dengan hadiah di atas.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 9.5, color: RewardsColors.muted),
+            style: TextStyle(fontSize: 12, color: RewardsColors.muted),
           ),
         ],
       ),

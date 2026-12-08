@@ -5,6 +5,7 @@ import '../../models/education/myth_or_fact.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_state.dart';
 import '../../widgets/auth_guard.dart';
+import 'education_form_style.dart';
 
 class MythOrFactFormPage extends StatefulWidget {
   const MythOrFactFormPage({super.key, this.item});
@@ -81,70 +82,65 @@ class _MythOrFactFormPageState extends State<MythOrFactFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.item == null
-            ? 'Tambah Mitos atau Fakta'
-            : 'Edit Mitos atau Fakta',
-      ),
-    ),
-    body: Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextFormField(
-            controller: _statement,
-            maxLength: 255,
-            decoration: const InputDecoration(
-              labelText: 'Pernyataan terkait sampah',
-              border: OutlineInputBorder(),
+  Widget build(BuildContext context) => educationFormScaffold(
+    title: widget.item == null
+        ? 'Tambah Mitos atau Fakta'
+        : 'Edit Mitos atau Fakta',
+    body: SafeArea(
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            TextFormField(
+              controller: _statement,
+              maxLength: 255,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration(
+                'Pernyataan terkait sampah',
+                maxLength: 255,
+              ),
+              validator: _required,
             ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<bool>(
-            initialValue: _isMyth,
-            decoration: const InputDecoration(
-              labelText: 'Klasifikasi (mitos/fakta)',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<bool>(
+              initialValue: _isMyth,
+              decoration: educationFormDecoration('Klasifikasi (mitos/fakta)'),
+              items: const [
+                DropdownMenuItem(value: true, child: Text('Mitos', style: TextStyle(fontSize: 13))),
+                DropdownMenuItem(value: false, child: Text('Fakta', style: TextStyle(fontSize: 13))),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _isMyth = value ?? true),
             ),
-            items: const [
-              DropdownMenuItem(value: true, child: Text('Mitos')),
-              DropdownMenuItem(value: false, child: Text('Fakta')),
-            ],
-            onChanged: (value) => setState(() => _isMyth = value ?? true),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _explanation,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Penjelasan',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _explanation,
+              maxLines: 4,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration('Penjelasan'),
+              validator: _required,
             ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _sourceUrl,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'Sumber pernyataan (opsional)',
-              hintText: 'https://...',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _sourceUrl,
+              keyboardType: TextInputType.url,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration(
+                'Sumber pernyataan (opsional)',
+                hint: 'https://...',
+              ),
+              validator: _validateUrl,
             ),
-            validator: _validateUrl,
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _submit,
-            child: _saving
-                ? const CircularProgressIndicator()
-                : Text(widget.item == null ? 'Tambah' : 'Simpan perubahan'),
-          ),
-        ],
+            const SizedBox(height: 24),
+            educationFormSubmitButton(
+              saving: _saving,
+              onPressed: _saving ? null : _submit,
+              label: widget.item == null ? 'Tambah' : 'Simpan perubahan',
+            ),
+          ],
+        ),
       ),
     ),
   );

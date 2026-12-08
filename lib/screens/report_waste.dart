@@ -173,8 +173,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor:
-                  remove ? const Color(0xffdc2626) : reportGreen,
+              backgroundColor: remove ? const Color(0xffdc2626) : reportGreen,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(999),
               ),
@@ -296,9 +295,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
             style: GoogleFonts.plusJakartaSans(
               fontSize: 12,
               fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-              color: active
-                  ? const Color(0xff0c4a35)
-                  : const Color(0xff64766d),
+              color: active ? const Color(0xff0c4a35) : const Color(0xff64766d),
             ),
           ),
         ),
@@ -315,10 +312,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
       ),
       child: Row(
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          tab('Laporan Saya', false),
-          tab('Semua Warga', true),
-        ],
+        children: [tab('Laporan Saya', false), tab('Semua Warga', true)],
       ),
     );
   }
@@ -463,7 +457,8 @@ class _ReportWastePageState extends State<ReportWastePage> {
   }
 
   Widget card(WasteReport item) {
-    final hasActions = (item.hasPhoto && (item.isMine || api.canModerate)) ||
+    final hasActions =
+        (item.hasPhoto && (item.isMine || api.canModerate)) ||
         item.isMine ||
         (!item.isResolved && (item.isMine || api.canModerate)) ||
         (item.isMine || api.canModerate);
@@ -569,8 +564,10 @@ class _ReportWastePageState extends State<ReportWastePage> {
               ),
               if (item.locationNote.isNotEmpty)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xfff8fbf9),
                     borderRadius: BorderRadius.circular(10),
@@ -701,198 +698,178 @@ class _ReportWastePageState extends State<ReportWastePage> {
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 760;
 
-            return Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 960),
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    isWide ? 24 : 16,
-                    8,
-                    isWide ? 24 : 16,
-                    24,
-                  ),
-                  children: [
-                    const ReportBanner(
-                      'Laporan Saya',
-                      caption: 'PELAPORAN SAMPAH',
-                    ),
-                    const SizedBox(height: 14),
-                    if (error != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xfffde8e8),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline_rounded,
-                                size: 18,
-                                color: Color(0xffdc2626),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  error!,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xffdc2626),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
+              children: [
+                const ReportBanner('Laporan Saya', caption: 'PELAPORAN SAMPAH', subtitle: 'Temukan sampah di sekitarmu? Buat laporan baru dan lihat kembali laporan yang pernah kamu buat di sini'),
+                const SizedBox(height: 14),
+                if (error != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xfffde8e8),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    if (busy)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
-                        child: LinearProgressIndicator(color: reportGreen),
-                      ),
-                    if (!api.signedIn)
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xffe2ede6)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Masuk ke Waste Whistle',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                                color: const Color(0xff101f19),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Masuk untuk mengelola laporan.',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            size: 18,
+                            color: Color(0xffdc2626),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              error!,
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 12.5,
-                                color: const Color(0xff64766d),
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xffdc2626),
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: reportGreen,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                              ),
-                              onPressed: busy ? null : _ensureSession,
-                              child: Text(
-                                'Masuk',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else ...[
-                      _buildToolbar(isWide),
-                      const SizedBox(height: 14),
-                      if (rows != null && items.isEmpty && !busy)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 32,
-                            horizontal: 16,
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xfff8fbf9),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: const Color(0xffc4e8d3),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              const Icon(
-                                Icons.inbox_outlined,
-                                size: 28,
-                                color: Color(0xff8ca096),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Belum ada laporan.',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xff64766d),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      AbsorbPointer(
-                        absorbing: busy,
-                        child: _buildReportGrid(visible, isWide),
+                        ],
                       ),
-                      if (items.length > 10) ...[
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton.outlined(
-                              style: IconButton.styleFrom(
-                                side: const BorderSide(
-                                  color: Color(0xffe2ede6),
-                                ),
-                                backgroundColor: Colors.white,
-                              ),
-                              tooltip: 'Sebelumnya',
-                              onPressed: !busy && page > 0
-                                  ? () => setState(() => page--)
-                                  : null,
-                              icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                  ),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: LinearProgressIndicator(color: reportGreen),
+                  ),
+                if (!api.signedIn)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xffe2ede6)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Masuk ke Waste Whistle',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: const Color(0xff101f19),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Masuk untuk mengelola laporan.',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            color: const Color(0xff64766d),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: reportGreen,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 14),
-                              child: Text(
-                                '${page + 1} / $totalPages',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xff101f19),
-                                ),
-                              ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          onPressed: busy ? null : _ensureSession,
+                          child: Text(
+                            'Masuk',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w700,
                             ),
-                            IconButton.outlined(
-                              style: IconButton.styleFrom(
-                                side: const BorderSide(
-                                  color: Color(0xffe2ede6),
-                                ),
-                                backgroundColor: Colors.white,
-                              ),
-                              tooltip: 'Berikutnya',
-                              onPressed: !busy && (page + 1) * 10 < items.length
-                                  ? () => setState(() => page++)
-                                  : null,
-                              icon: const Icon(Icons.chevron_right_rounded),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
-                    ],
+                    ),
+                  )
+                else ...[
+                  _buildToolbar(isWide),
+                  const SizedBox(height: 14),
+                  if (rows != null && items.isEmpty && !busy)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 32,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xfff8fbf9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xffc4e8d3),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.inbox_outlined,
+                            size: 28,
+                            color: Color(0xff8ca096),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada laporan.',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xff64766d),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  AbsorbPointer(
+                    absorbing: busy,
+                    child: _buildReportGrid(visible, isWide),
+                  ),
+                  if (items.length > 10) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton.outlined(
+                          style: IconButton.styleFrom(
+                            side: const BorderSide(color: Color(0xffe2ede6)),
+                            backgroundColor: Colors.white,
+                          ),
+                          tooltip: 'Sebelumnya',
+                          onPressed: !busy && page > 0
+                              ? () => setState(() => page--)
+                              : null,
+                          icon: const Icon(Icons.chevron_left_rounded),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Text(
+                            '${page + 1} / $totalPages',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xff101f19),
+                            ),
+                          ),
+                        ),
+                        IconButton.outlined(
+                          style: IconButton.styleFrom(
+                            side: const BorderSide(color: Color(0xffe2ede6)),
+                            backgroundColor: Colors.white,
+                          ),
+                          tooltip: 'Berikutnya',
+                          onPressed: !busy && (page + 1) * 10 < items.length
+                              ? () => setState(() => page++)
+                              : null,
+                          icon: const Icon(Icons.chevron_right_rounded),
+                        ),
+                      ],
+                    ),
                   ],
-                ),
-              ),
+                ],
+              ],
             );
           },
         ),

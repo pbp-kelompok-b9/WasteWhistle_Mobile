@@ -6,6 +6,8 @@ import 'package:wastewhistle_mobile/services/directory_api_client.dart';
 
 import 'waste_bank_form.dart';
 
+import '../widgets/page_hero.dart';
+
 class WasteBankPage extends StatefulWidget {
   const WasteBankPage({super.key});
 
@@ -269,7 +271,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
 
   Widget _buildSearch() {
     return Container(
-      height: 38,
+      height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 11),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -330,8 +332,8 @@ class _WasteBankPageState extends State<WasteBankPage> {
         onTap: null,
         borderRadius: BorderRadius.circular(13),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 55),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: _cardDecoration(radius: 13),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

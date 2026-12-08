@@ -5,6 +5,7 @@ import '../../models/education/decomposition_info.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_state.dart';
 import '../../widgets/auth_guard.dart';
+import 'education_form_style.dart';
 
 class DecompositionFormPage extends StatefulWidget {
   const DecompositionFormPage({super.key, this.info});
@@ -74,53 +75,53 @@ class _DecompositionFormPageState extends State<DecompositionFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.info == null ? 'Tambah Lama Penguraian' : 'Edit Lama Penguraian',
-      ),
-    ),
-    body: Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextFormField(
-            controller: _name,
-            maxLength: 100,
-            decoration: const InputDecoration(
-              labelText: 'Nama material',
-              border: OutlineInputBorder(),
+  Widget build(BuildContext context) => educationFormScaffold(
+    title: widget.info == null
+        ? 'Tambah Lama Penguraian'
+        : 'Edit Lama Penguraian',
+    body: SafeArea(
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            TextFormField(
+              controller: _name,
+              maxLength: 100,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration(
+                'Nama material',
+                maxLength: 100,
+              ),
+              validator: _required,
             ),
-            validator: _required,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _days,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Perkiraan waktu penguraian (hari)',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _days,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(fontSize: 13, color: educationFormInk),
+              decoration: educationFormDecoration(
+                'Perkiraan waktu penguraian (hari)',
+              ),
+              validator: (value) {
+                final number = int.tryParse((value ?? '').trim());
+                if (number == null || number < 0) {
+                  return 'Masukkan jumlah hari berupa angka 0 atau lebih.';
+                }
+                if (number > 2147483647) {
+                  return 'Nilai maksimal adalah 2.147.483.647 hari.';
+                }
+                return null;
+              },
             ),
-            validator: (value) {
-              final number = int.tryParse((value ?? '').trim());
-              if (number == null || number < 0) {
-                return 'Masukkan jumlah hari berupa angka 0 atau lebih.';
-              }
-              if (number > 2147483647) {
-                return 'Nilai maksimal adalah 2.147.483.647 hari.';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _submit,
-            child: _saving
-                ? const CircularProgressIndicator()
-                : Text(widget.info == null ? 'Tambah' : 'Simpan perubahan'),
-          ),
-        ],
+            const SizedBox(height: 24),
+            educationFormSubmitButton(
+              saving: _saving,
+              onPressed: _saving ? null : _submit,
+              label: widget.info == null ? 'Tambah' : 'Simpan perubahan',
+            ),
+          ],
+        ),
       ),
     ),
   );

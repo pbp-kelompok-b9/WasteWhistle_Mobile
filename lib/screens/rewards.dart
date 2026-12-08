@@ -342,7 +342,7 @@ class _RewardsPageState extends State<RewardsPage> {
               Text(
                 voucher.nama,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: RewardsColors.ink,
                 ),
@@ -365,7 +365,7 @@ class _RewardsPageState extends State<RewardsPage> {
                     const Text(
                       'Kode voucher',
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: RewardsColors.muted,
                       ),
@@ -388,7 +388,7 @@ class _RewardsPageState extends State<RewardsPage> {
                 Text(
                   'Ditukar pada ${voucher.tanggal}',
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: RewardsColors.muted,
                   ),
                 ),
@@ -439,7 +439,7 @@ class _RewardsPageState extends State<RewardsPage> {
           backgroundColor: Colors.white,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+            padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -456,7 +456,7 @@ class _RewardsPageState extends State<RewardsPage> {
                     child: FilledButton.icon(
                       onPressed: () => _openRewardForm(),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Tambah Hadiah'),
+                      label: const Text('Tambah Hadiah', style: TextStyle(fontSize: 13)),
                       style: FilledButton.styleFrom(
                         backgroundColor: RewardsColors.green700,
                         foregroundColor: Colors.white,

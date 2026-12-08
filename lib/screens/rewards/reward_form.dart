@@ -158,7 +158,7 @@ class _RewardFormPageState extends State<RewardFormPage> {
                     .map(
                       (item) => DropdownMenuItem(
                         value: item.key,
-                        child: Text(item.value),
+                        child: Text(item.value, style: TextStyle(fontSize: 13)),
                       ),
                     )
                     .toList(),
@@ -215,7 +215,7 @@ class _RewardFormPageState extends State<RewardFormPage> {
               const Text(
                 'Kosongkan URL gambar jika hadiah tidak memiliki foto.',
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   height: 1.35,
                   color: RewardsColors.muted,
                 ),
@@ -250,6 +250,7 @@ class _RewardFormPageState extends State<RewardFormPage> {
                           widget.reward == null
                               ? 'Tambah Hadiah'
                               : 'Simpan Perubahan',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                         ),
                 ),
               ),
@@ -294,8 +295,8 @@ class _RewardFormPageState extends State<RewardFormPage> {
       counterText: maxLength != null ? null : '',
       filled: true,
       fillColor: Colors.white,
-      labelStyle: const TextStyle(fontSize: 12, color: RewardsColors.muted),
-      hintStyle: const TextStyle(fontSize: 12, color: RewardsColors.muted),
+      labelStyle: const TextStyle(fontSize: 13, color: RewardsColors.muted),
+      hintStyle: const TextStyle(fontSize: 13, color: RewardsColors.muted),
       border: border,
       enabledBorder: border,
       focusedBorder: border.copyWith(
