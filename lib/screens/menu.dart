@@ -257,7 +257,7 @@ class _MyHomePageState extends State<MyHomePage> {
       onRefresh: _handleRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
         children: [
           Container(
             width: double.infinity,

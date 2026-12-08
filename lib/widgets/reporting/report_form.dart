@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:wastewhistle_mobile/models/waste_report.dart';
 import 'package:wastewhistle_mobile/services/report_api_client.dart';
 import 'package:wastewhistle_mobile/widgets/bottom_navigation.dart';
+import 'package:wastewhistle_mobile/widgets/page_hero.dart';
+
 import 'report_map.dart';
 import 'report_photo.dart';
 
@@ -27,96 +29,13 @@ class ReportBanner extends StatelessWidget {
   final bool showRewardBadge;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff103c31), Color(0xff08714e)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A08714E),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  caption,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xffadedd2),
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ),
-              if (showRewardBadge) ...[
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xffdcf3e4),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '+10 Eco-Points',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xff0c4a35),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: GoogleFonts.plusJakartaSans(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle!,
-              style: GoogleFonts.plusJakartaSans(
-                color: const Color(0xffd5fae8),
-                fontSize: 12.5,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHero(
+    caption: caption,
+    title: title,
+    subtitle: subtitle,
+    icon: Icons.recycling,
+    badge: showRewardBadge ? '+10 Eco-Points' : null,
+  );
 }
 
 class ReportEditor extends StatefulWidget {
@@ -232,8 +151,7 @@ class _ReportEditorState extends State<ReportEditor> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => error =
-              'Foto tidak dapat dibuka. Pilih gambar lain dari galeri Android atau iOS.',
+          () => error = 'Foto tidak dapat dibuka. Pilih gambar lain dari galeri Android atau iOS.',
         );
       }
     } finally {
@@ -566,10 +484,7 @@ class _ReportEditorState extends State<ReportEditor> {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                trailing,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing],
             ],
           ),
           const SizedBox(height: 14),
@@ -786,10 +701,7 @@ class _ReportEditorState extends State<ReportEditor> {
               width: double.infinity,
               constraints: const BoxConstraints(maxHeight: 200),
               color: const Color(0xfff0f6f2),
-              child: Image.memory(
-                selectedPhoto!,
-                fit: BoxFit.cover,
-              ),
+              child: Image.memory(selectedPhoto!, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(height: 8),
@@ -846,8 +758,8 @@ class _ReportEditorState extends State<ReportEditor> {
                 choosing
                     ? 'Membaca foto…'
                     : hasOld || selectedPhoto != null
-                        ? 'Ganti foto'
-                        : 'Pilih foto dari galeri',
+                    ? 'Ganti foto'
+                    : 'Pilih foto dari galeri',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -1074,9 +986,7 @@ class _ReportEditorState extends State<ReportEditor> {
                         ),
                         children: [
                           ReportBanner(
-                            editing
-                                ? 'Edit Laporan'
-                                : 'Lapor Timbunan Sampah',
+                            editing ? 'Edit Laporan' : 'Lapor Timbunan Sampah',
                             caption: 'LAPOR TITIK SAMPAH',
                             subtitle: editing
                                 ? 'Perbarui informasi titik lokasi atau detail kondisi sampah.'

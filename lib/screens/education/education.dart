@@ -10,6 +10,7 @@ import '../../models/education/waste_guide.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_state.dart';
 import '../../widgets/auth_guard.dart';
+import '../../widgets/page_hero.dart';
 import 'decomposition_form.dart';
 import 'myth_or_fact_form.dart';
 import 'waste_guide_form.dart';
@@ -299,7 +300,8 @@ class _EducationPageState extends State<EducationPage> {
         child: FutureBuilder<void>(
           future: _loading,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snapshot.connectionState != ConnectionState.done)
+              return const Center(child: CircularProgressIndicator());
             if (snapshot.hasError) {
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
@@ -324,27 +326,22 @@ class _EducationPageState extends State<EducationPage> {
               );
             }
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
               children: [
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 540),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _EducationHeader(),
-                        const SizedBox(height: 16),
-                        _quizSection(),
-                        const SizedBox(height: 16),
-                        _decompositionSection(canManage),
-                        const SizedBox(height: 16),
-                        _guideSection(filteredGuides, canManage),
-                        const SizedBox(height: 16),
-                        _mythSection(canManage),
-                      ],
-                    ),
-                  ),
+                const PageHero(
+                  caption: 'Panduan & Edukasi Sampah',
+                  title: 'Edukasi Sampah',
+                  subtitle: 'Belajar tentang sampah, pemilahan, dan cara penanganannya',
+                  icon: Icons.cast_for_education
                 ),
+                const SizedBox(height: 16),
+                _quizSection(),
+                const SizedBox(height: 16),
+                _decompositionSection(canManage),
+                const SizedBox(height: 16),
+                _guideSection(filteredGuides, canManage),
+                const SizedBox(height: 16),
+                _mythSection(canManage),
               ],
             );
           },
@@ -679,62 +676,6 @@ class _EducationPageState extends State<EducationPage> {
         ),
       ),
     ],
-  );
-}
-
-class _EducationHeader extends StatelessWidget {
-  const _EducationHeader();
-  @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xff0a3025), Color(0xff10704f)],
-      ),
-    ),
-    child: Stack(
-      children: [
-        const Positioned(
-          right: -22,
-          bottom: -24,
-          child: Icon(Icons.radar, size: 144, color: Color(0x224de3a4)),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(
-                'PANDUAN & EDUKASI SAMPAH',
-                style: TextStyle(
-                  color: Color(0xffa4efd2),
-                  letterSpacing: 1,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'Edukasi Sampah',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Belajar tentang sampah, pemilahan, dan cara penanganannya',
-                style: TextStyle(color: Color(0xffd5f2e7), fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
   );
 }
 

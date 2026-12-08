@@ -439,7 +439,7 @@ class _RewardsPageState extends State<RewardsPage> {
           backgroundColor: Colors.white,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+            padding: const EdgeInsets.fromLTRB(25, 25, 25, 70),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
