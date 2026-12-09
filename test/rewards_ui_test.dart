@@ -125,10 +125,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Tambah Hadiah'));
+    final scrollable = find.byType(Scrollable).first;
+    final saveButton = find.widgetWithText(FilledButton, 'Tambah Hadiah');
+    await tester.scrollUntilVisible(saveButton, 300, scrollable: scrollable);
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Bagian ini wajib diisi.'),
+      -300,
+      scrollable: scrollable,
+    );
     expect(find.text('Bagian ini wajib diisi.'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Masukkan angka.'),
+      300,
+      scrollable: scrollable,
+    );
     expect(find.text('Masukkan angka.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
