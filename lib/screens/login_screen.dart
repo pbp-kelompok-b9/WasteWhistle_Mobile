@@ -180,15 +180,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                         context,
                                         '/register',
                                       );
-                                  if (registered == true && mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Akun berhasil dibuat. Silakan masuk.',
-                                        ),
-                                      ),
-                                    );
+                                  if (!context.mounted || registered != true) {
+                                    return;
                                   }
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Akun berhasil dibuat. Silakan masuk.',
+                                      ),
+                                    ),
+                                  );
                                 },
                           child: const Text.rich(
                             TextSpan(
