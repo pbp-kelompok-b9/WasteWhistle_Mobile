@@ -172,24 +172,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 20),
                       Center(
                         child: TextButton(
-                        onPressed: _submitting
-                            ? null
-                            : () async {
-                                final registered =
-                                    await Navigator.pushNamed<bool>(
-                                      context,
-                                      '/register',
-                                    );
-                                if (registered == true && context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Akun berhasil dibuat. Silakan masuk.',
+                          onPressed: _submitting
+                              ? null
+                              : () async {
+                                  final registered =
+                                      await Navigator.pushNamed<bool>(
+                                        context,
+                                        '/register',
+                                      );
+                                  if (registered == true && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Akun berhasil dibuat. Silakan masuk.',
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                }
-                              },
+                                    );
+                                  }
+                                },
                           child: const Text.rich(
                             TextSpan(
                               style: TextStyle(color: _authMuted),
