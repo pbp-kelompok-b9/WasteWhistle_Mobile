@@ -1,14 +1,38 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:wastewhistle_mobile/reporting/report_photo.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wastewhistle_mobile/reporting/report_api.dart';
+import 'package:provider/provider.dart';
+import 'package:wastewhistle_mobile/services/api_client.dart';
+import 'package:wastewhistle_mobile/services/auth_state.dart';
+import 'package:wastewhistle_mobile/services/report_api_client.dart';
 import 'package:wastewhistle_mobile/screens/report_waste.dart';
+import 'package:wastewhistle_mobile/widgets/reporting/report_photo.dart';
+
+Future<AuthState> _loggedInAuthState({
+  required String token,
+  required String username,
+  required bool isStaff,
+}) async {
+  final api = ApiClient(
+    client: MockClient((request) async {
+      if (request.url.path.endsWith('/auth/token/')) {
+        return http.Response(jsonEncode({'token': token}), 200);
+      }
+      if (request.url.path.endsWith('/auth/me/')) {
+        return http.Response(jsonEncode({'is_staff': isStaff}), 200);
+      }
+      return http.Response('', 404);
+    }),
+  );
+  final authState = AuthState(api);
+  await authState.login(username, 'sandi');
+  return authState;
+}
 
 void main() {
   testWidgets(
@@ -20,7 +44,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final rows = <Map<String, dynamic>>[];
       final sends = <Map<String, dynamic>>[];
-      final api = ReportApi(
+      final api = ReportApiClient(
         client: MockClient((req) async {
           if (req.url.path.endsWith('auth/token/')) {
             return http.Response('{"token":"demo","can_moderate":false}', 200);
@@ -41,7 +65,26 @@ void main() {
           return http.Response(jsonEncode(rows.last), 201);
         }),
       );
-      await tester.pumpWidget(MaterialApp(home: ReportWastePage(api: api)));
+      final authApi = ApiClient(
+        client: MockClient((req) async {
+          if (req.url.path.endsWith('/auth/token/')) {
+            return http.Response('{"token":"demo"}', 200);
+          }
+          if (req.url.path.endsWith('/auth/me/')) {
+            return http.Response('{"is_staff":false}', 200);
+          }
+          return http.Response('', 204);
+        }),
+      );
+      final authState = AuthState(authApi);
+      addTearDown(authState.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: authState,
+          child: MaterialApp(home: ReportWastePage(api: api)),
+        ),
+      );
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'warga');
       await tester.enterText(find.byType(TextField).last, 'sandi');
       await tester.tap(find.text('Masuk'));
@@ -89,12 +132,9 @@ void main() {
     'Klien mengirim edit, resolve, hapus dan akses foto ke rute Django',
     () async {
       final calls = <String>[];
-      final api = ReportApi(
+      final api = ReportApiClient(
         client: MockClient((req) async {
           calls.add('${req.method} ${req.url.path}');
-          if (calls.length == 1) {
-            return http.Response('{"token":"x","can_moderate":true}', 200);
-          }
           expect(req.headers['Authorization'], 'Token x');
           if (req.method == 'PATCH') {
             expect(jsonDecode(req.body)['photo'], isNull);
@@ -106,15 +146,14 @@ void main() {
           return http.Response('', 204);
         }),
       );
-      await api.login('staf', 'sandi');
+      api.useSession(token: 'x', canModerate: true);
       expect(api.canModerate, isTrue);
-      await api.reports(shared: true);
-      await api.save({'title': 'Baru', 'photo': null}, id: 7);
-      await api.resolve(7);
-      expect(await api.photo(7), [1, 2, 3]);
-      await api.delete(7);
+      await api.getReports(shared: true);
+      await api.updateReport(7, {'title': 'Baru', 'photo': null});
+      await api.resolveReport(7);
+      expect(await api.getReportPhoto(7), [1, 2, 3]);
+      await api.deleteReport(7);
       expect(calls, [
-        'POST /api/v1/auth/token/',
         'GET /api/v1/reports/map/',
         'PATCH /api/v1/reports/7/',
         'POST /api/v1/reports/7/resolve/',
@@ -141,7 +180,7 @@ void main() {
         'is_mine': true,
       };
       var deleted = false;
-      final api = ReportApi(
+      final api = ReportApiClient(
         client: MockClient((req) async {
           final path = req.url.path;
           if (path.endsWith('/auth/token/')) {
@@ -175,8 +214,19 @@ void main() {
           );
         }),
       );
-      await api.login('staff', 'sandi');
-      await tester.pumpWidget(MaterialApp(home: ReportWastePage(api: api)));
+      api.useSession(token: 'staff', canModerate: true);
+      final authState = await _loggedInAuthState(
+        token: 'staff',
+        username: 'staff',
+        isStaff: true,
+      );
+      addTearDown(authState.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: authState,
+          child: MaterialApp(home: ReportWastePage(api: api)),
+        ),
+      );
       await tester.pumpAndSettle();
       Future<void> tap(String text) async {
         final target = find.text(text).last;
