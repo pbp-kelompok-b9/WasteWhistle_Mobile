@@ -42,8 +42,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final rows = <Map<String, dynamic>>[];
-      final sends = <Map<String, dynamic>>[];
+      final rows = [<String, dynamic>{}]..clear();
+      final sends = [<String, dynamic>{}]..clear();
       final api = ReportApiClient(
         client: MockClient((req) async {
           if (req.url.path.endsWith('auth/token/')) {
@@ -87,31 +87,56 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'warga');
       await tester.enterText(find.byType(TextField).last, 'sandi');
-      await tester.tap(find.text('Masuk'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
       await tester.pumpAndSettle();
       expect(find.text('Belum ada laporan.'), findsOneWidget);
       await tester.tap(find.text('Tambah laporan'));
       await tester.pumpAndSettle();
-      Future<void> tapText(String text) async {
-        final button = find.text(text).last;
-        await tester.ensureVisible(button);
+
+      Future<void> scrollTo(Finder finder) async {
+        final position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        while (finder.evaluate().isEmpty &&
+            position.pixels < position.maxScrollExtent) {
+          position.jumpTo(
+            (position.pixels + 300).clamp(0.0, position.maxScrollExtent),
+          );
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(finder.last);
         await tester.pumpAndSettle();
-        await tester.tap(button);
+      }
+
+      Future<void> tapText(String text) async {
+        final finder = find.text(text);
+        await scrollTo(finder);
+        await tester.tap(finder.last);
         await tester.pumpAndSettle();
       }
 
       await tapText('Lihat pratinjau');
       expect(find.text('Wajib diisi.'), findsWidgets);
-      final title = find.widgetWithText(TextFormField, 'Judul Laporan *');
-      await tester.ensureVisible(title);
-      await tester.enterText(title, 'Sampah di halte');
+
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
+
       await tapText('Pilih titik tengah');
+
+      final title = find.widgetWithText(TextFormField, 'Judul Laporan *');
+      await scrollTo(title);
+      await tester.enterText(title, 'Sampah di halte');
+
       final description = find.widgetWithText(
         TextFormField,
         'Deskripsi Tambahan *',
       );
-      await tester.ensureVisible(description);
+      await scrollTo(description);
       await tester.enterText(description, 'Botol plastik menutup saluran.');
+
       await tapText('Lihat pratinjau');
       expect(find.text('Pratinjau laporan'), findsOneWidget);
       expect(sends, isEmpty);
@@ -167,7 +192,8 @@ void main() {
   testWidgets(
     'Staf dapat tindak lanjut laporan warga, pemilik dapat edit dan hapus foto',
     (tester) async {
-      final row = <String, dynamic>{
+      final row = [<String, dynamic>{}]..clear();
+      row.add({
         'id': 8,
         'title': 'Dekat jembatan',
         'description': 'Botol plastik',
@@ -178,7 +204,8 @@ void main() {
         'location_note': 'Di halte',
         'has_photo': true,
         'is_mine': true,
-      };
+      });
+      final item = row.first;
       var deleted = false;
       final api = ReportApiClient(
         client: MockClient((req) async {
@@ -190,16 +217,16 @@ void main() {
             final body = jsonDecode(req.body) as Map;
             expect(body.containsKey('photo'), isTrue);
             expect(body['photo'], isNull);
-            row['title'] = body['title'];
-            row['has_photo'] = false;
-            return http.Response(jsonEncode(row), 200);
+            item['title'] = body['title'];
+            item['has_photo'] = false;
+            return http.Response(jsonEncode(item), 200);
           }
           if (req.method == 'DELETE') {
             deleted = true;
             return http.Response('', 204);
           }
           if (path.endsWith('/resolve/')) {
-            row['is_resolved'] = true;
+            item['is_resolved'] = true;
             return http.Response('{}', 200);
           }
           return http.Response(
@@ -207,7 +234,7 @@ void main() {
               deleted
                   ? []
                   : [
-                      {...row, 'is_mine': !path.endsWith('/map/')},
+                      {...item, 'is_mine': !path.endsWith('/map/')},
                     ],
             ),
             200,
@@ -246,16 +273,16 @@ void main() {
       await tap('Lihat pratinjau');
       await tap('Simpan perubahan');
       expect(find.text('Sampah jembatan'), findsOneWidget);
-      await tap('Tampilkan laporan semua warga');
+      await tap('Semua Warga');
       expect(find.text('Edit'), findsNothing);
-      await tap('Tandai selesai');
-      await tap('Ya, selesai');
+      await tap('Selesai');
+      await tap('Selesai');
       expect(find.text('Selesai'), findsOneWidget);
       await tap('Hapus');
       await tap('Batal');
       expect(deleted, isFalse);
       await tap('Hapus');
-      await tap('Ya, hapus');
+      await tap('Hapus');
       expect(deleted, isTrue);
       expect(find.text('Belum ada laporan.'), findsOneWidget);
       expect(tester.takeException(), isNull);

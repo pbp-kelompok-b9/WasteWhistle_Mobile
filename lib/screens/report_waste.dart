@@ -501,13 +501,18 @@ class _ReportWastePageState extends State<ReportWastePage> {
                   ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                item.dateLabel,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xff8ca096),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  item.dateLabel,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xff8ca096),
+                  ),
                 ),
               ),
             ],
@@ -552,7 +557,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${item.latitude.toStringAsFixed(5)}, ${item.longitude.toStringAsFixed(5)}',
+                      '${item.latitude.toStringAsFixed(5)},${item.longitude.toStringAsFixed(5)}',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -850,7 +855,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Text(
-                            '${page + 1} / $totalPages',
+                            '${page + 1} /$totalPages',
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
