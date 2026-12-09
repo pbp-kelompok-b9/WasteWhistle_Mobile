@@ -9,6 +9,7 @@ import 'package:wastewhistle_mobile/models/waste_bank.dart';
 import 'package:wastewhistle_mobile/models/waste_report.dart';
 import 'package:wastewhistle_mobile/screens/report_waste.dart';
 import 'package:wastewhistle_mobile/services/report_api_client.dart';
+import 'package:wastewhistle_mobile/widgets/reporting/report_photo_preview.dart';
 
 class WasteMapSection extends StatefulWidget {
   final List<WasteReport> reports;
@@ -667,13 +668,14 @@ class WasteMapSectionState extends State<WasteMapSection> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -755,6 +757,18 @@ class WasteMapSectionState extends State<WasteMapSection> {
                     color: const Color(0xFF1A202C),
                   ),
                 ),
+                if (report.hasPhoto) ...[
+                  const SizedBox(height: 12),
+                  ReportPhotoPreview(
+                    reportId: report.id,
+                    height: 170,
+                    borderRadius: 14,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _showReportPhotoDialog(report);
+                    },
+                  ),
+                ],
                 if (report.locationNote.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Row(
@@ -800,26 +814,6 @@ class WasteMapSectionState extends State<WasteMapSection> {
                         ),
                       ),
                     ],
-                  ),
-                ],
-                if (report.hasPhoto) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _showReportPhotoDialog(report);
-                    },
-                    icon: const Icon(Icons.image_outlined, size: 16),
-                    label: const Text('Lihat Foto'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0C4A35),
-                      side: const BorderSide(color: Color(0xFFE2EDE6)),
-                      shape: const StadiumBorder(),
-                      textStyle: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                      ),
-                    ),
                   ),
                 ],
                 if (!report.isResolved &&
