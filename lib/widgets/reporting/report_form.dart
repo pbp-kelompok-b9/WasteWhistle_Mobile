@@ -674,7 +674,9 @@ class _ReportEditorState extends State<ReportEditor> {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
+        Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               'Foto Bukti Sampah',
@@ -684,7 +686,6 @@ class _ReportEditorState extends State<ReportEditor> {
                 color: const Color(0xff101f19),
               ),
             ),
-            const SizedBox(width: 6),
             Text(
               '(Opsional)',
               style: GoogleFonts.plusJakartaSans(
