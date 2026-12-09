@@ -158,5 +158,5 @@ Jalankan Django dari folder backend dengan `python manage.py runserver`. Jalanka
 - [Desain Figma WasteWhistle](https://www.figma.com/design/QfKI77MxBIhJvfUgibyrIF/WasteWhistle?node-id=233-546&p=f)
 - [Situs WasteWhistle di PWS](https://ahmad-rafa-wastewhistle9b.pws.cs.ui.ac.id/)
 - [Repositori Django](https://github.com/pbp-kelompok-b9/WasteWhistle)
-- [APK](https://github.com/pbp-kelompok-b9/WasteWhistle_Mobile/releases/tag/v1.0.0)
+- [APK](https://github.com/pbp-kelompok-b9/WasteWhistle_Mobile/releases/tag/v1.0.1)
 - Peta pratinjau Jakarta menggunakan [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
