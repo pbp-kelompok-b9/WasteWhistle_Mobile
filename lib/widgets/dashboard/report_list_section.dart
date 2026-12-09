@@ -2,6 +2,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:wastewhistle_mobile/models/waste_report.dart';
+import 'package:wastewhistle_mobile/services/report_api_client.dart';
+import 'package:wastewhistle_mobile/widgets/reporting/report_photo_preview.dart';
 
 class ReportListSection extends StatefulWidget {
   final List<WasteReport> reports;
@@ -9,6 +11,7 @@ class ReportListSection extends StatefulWidget {
   final bool isStaff;
   final bool isLoading;
   final double maxListHeight;
+  final ReportApiClient? api;
   final ValueChanged<WasteReport>? onSelectReport;
   final Future<void> Function(WasteReport report)? onResolveReport;
   final Future<void> Function(WasteReport report)? onDeleteReport;
@@ -20,6 +23,7 @@ class ReportListSection extends StatefulWidget {
     this.isStaff = false,
     this.isLoading = false,
     this.maxListHeight = 440,
+    this.api,
     this.onSelectReport,
     this.onResolveReport,
     this.onDeleteReport,
@@ -248,12 +252,6 @@ class _ReportListSectionState extends State<ReportListSection> {
                                                   ),
                                             ),
                                           ),
-                                        if (report.hasPhoto)
-                                          const Icon(
-                                            Icons.photo_outlined,
-                                            size: 13,
-                                            color: Color(0xFF64766D),
-                                          ),
                                         Text(
                                           relativeTime,
                                           style: GoogleFonts.plusJakartaSans(
@@ -312,6 +310,15 @@ class _ReportListSectionState extends State<ReportListSection> {
                                             ),
                                           ),
                                         ],
+                                      ),
+                                    ],
+                                    if (report.hasPhoto) ...[
+                                      const SizedBox(height: 8),
+                                      ReportPhotoPreview(
+                                        reportId: report.id,
+                                        api: widget.api,
+                                        height: 130,
+                                        borderRadius: 10,
                                       ),
                                     ],
                                   ],
