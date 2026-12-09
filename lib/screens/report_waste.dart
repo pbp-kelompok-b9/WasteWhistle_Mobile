@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/waste_report.dart';
 import '../widgets/reporting/report_form.dart';
+import '../widgets/reporting/report_photo_preview.dart';
 import '../services/auth_state.dart';
 import '../services/report_api_client.dart';
 import '../widgets/auth_guard.dart';
@@ -122,6 +123,9 @@ class _ReportWastePageState extends State<ReportWastePage> {
       return;
     }
     if (result == true) {
+      if (item != null) {
+        ReportPhotoPreview.evict(item.id);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
@@ -195,6 +199,7 @@ class _ReportWastePageState extends State<ReportWastePage> {
     try {
       if (remove) {
         await api.deleteReport(item.id);
+        ReportPhotoPreview.evict(item.id);
       } else {
         await api.resolveReport(item.id);
       }
@@ -535,6 +540,16 @@ class _ReportWastePageState extends State<ReportWastePage> {
               color: const Color(0xff2a3b33),
             ),
           ),
+          if (item.hasPhoto) ...[
+            const SizedBox(height: 10),
+            ReportPhotoPreview(
+              reportId: item.id,
+              api: api,
+              height: 180,
+              borderRadius: 14,
+              onTap: () => viewPhoto(item),
+            ),
+          ],
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -709,7 +724,8 @@ class _ReportWastePageState extends State<ReportWastePage> {
                 const ReportBanner(
                   'Laporan Saya',
                   caption: 'PELAPORAN SAMPAH',
-                  subtitle: 'Temukan sampah di sekitarmu? Buat laporan baru dan lihat kembali laporan yang pernah kamu buat di sini',
+                  subtitle:
+                      'Temukan sampah di sekitarmu? Buat laporan baru dan lihat kembali laporan yang pernah kamu buat di sini',
                 ),
                 const SizedBox(height: 14),
                 if (error != null)
