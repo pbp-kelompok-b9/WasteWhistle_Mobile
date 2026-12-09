@@ -120,7 +120,9 @@ class _WasteBankPageState extends State<WasteBankPage> {
         await context.read<AuthState>().logout();
       }
       if (mounted)
+      {
         _showMessage('Gagal menghapus bank sampah (${error.statusCode}).');
+      }
     } catch (_) {
       if (mounted) _showMessage('Tidak dapat terhubung ke server.');
     }
