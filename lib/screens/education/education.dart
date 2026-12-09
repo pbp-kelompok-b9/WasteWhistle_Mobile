@@ -301,8 +301,9 @@ class _EducationPageState extends State<EducationPage> {
         child: FutureBuilder<void>(
           future: _loading,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done)
+            if (snapshot.connectionState != ConnectionState.done){
               return const Center(child: CircularProgressIndicator());
+            }
             if (snapshot.hasError) {
               return LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
