@@ -66,7 +66,9 @@ class DailyQuiz {
           ? (json['attempt']['score'] as num?)?.toInt()
           : null,
       questions: (json['questions'] as List<dynamic>? ?? const [])
-          .map((item) => DailyQuizQuestion.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => DailyQuizQuestion.fromJson(item as Map<String, dynamic>),
+          )
           .toList(),
       answeredIds: rawAnswers.keys.toSet(),
       answers: parsedAnswers,

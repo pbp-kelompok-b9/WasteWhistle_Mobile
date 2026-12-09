@@ -101,10 +101,7 @@ class _StatCardItem extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0x0A002115),
-          width: 0.8,
-        ),
+        border: Border.all(color: const Color(0x0A002115), width: 0.8),
         color: Colors.white,
         boxShadow: const [
           BoxShadow(

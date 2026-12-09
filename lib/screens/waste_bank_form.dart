@@ -457,10 +457,7 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                trailing,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing],
             ],
           ),
           const SizedBox(height: 14),
@@ -740,7 +737,9 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
-                  onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => Navigator.pop(context),
                   child: Text(
                     'Batal',
                     style: GoogleFonts.plusJakartaSans(
@@ -816,8 +815,7 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
                           const ReportBanner(
                             'Tambah Bank Sampah',
                             caption: 'DIREKTORI BANK SAMPAH',
-                            subtitle:
-                                'Tandai titik lokasi bank sampah di peta dan lengkapi informasi kontaknya.',
+                            subtitle: 'Tandai titik lokasi bank sampah di peta dan lengkapi informasi kontaknya.',
                           ),
                           const SizedBox(height: 16),
                           if (isWide)

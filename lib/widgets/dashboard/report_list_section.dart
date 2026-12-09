@@ -119,10 +119,7 @@ class _ReportListSectionState extends State<ReportListSection> {
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FBF9),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: const Color(0xFFC4E8D3),
-                  width: 1.5,
-                ),
+                border: Border.all(color: const Color(0xFFC4E8D3), width: 1.5),
               ),
               child: Text(
                 'Belum ada catatan sekarang.',
@@ -147,8 +144,8 @@ class _ReportListSectionState extends State<ReportListSection> {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final report = widget.reports[index];
-                    final isMine = report.isMine ||
-                        widget.myReportIds.contains(report.id);
+                    final isMine =
+                        report.isMine || widget.myReportIds.contains(report.id);
                     final canManage = widget.isStaff || isMine;
                     final relativeTime = _formatRelativeTime(report.createdAt);
                     final locationNote = report.locationNote.trim();
@@ -211,8 +208,9 @@ class _ReportListSectionState extends State<ReportListSection> {
                                             color: report.isResolved
                                                 ? const Color(0xFFDCF3E4)
                                                 : const Color(0xFFFDE8E8),
-                                            borderRadius:
-                                                BorderRadius.circular(999),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
                                           ),
                                           child: Text(
                                             report.isResolved
@@ -240,11 +238,14 @@ class _ReportListSectionState extends State<ReportListSection> {
                                             ),
                                             child: Text(
                                               'Laporan Saya',
-                                              style: GoogleFonts.plusJakartaSans(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: const Color(0xFF1D4ED8),
-                                              ),
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: const Color(
+                                                      0xFF1D4ED8,
+                                                    ),
+                                                  ),
                                             ),
                                           ),
                                         if (report.hasPhoto)
@@ -303,9 +304,11 @@ class _ReportListSectionState extends State<ReportListSection> {
                                               overflow: TextOverflow.ellipsis,
                                               style:
                                                   GoogleFonts.plusJakartaSans(
-                                                fontSize: 11.5,
-                                                color: const Color(0xFF64766D),
-                                              ),
+                                                    fontSize: 11.5,
+                                                    color: const Color(
+                                                      0xFF64766D,
+                                                    ),
+                                                  ),
                                             ),
                                           ),
                                         ],

@@ -100,8 +100,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildHeroSection({required bool isWide}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: isWide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -112,11 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.eco_rounded,
-                size: 15,
-                color: Color(0xff115d3f),
-              ),
+              Icon(Icons.eco_rounded, size: 15, color: Color(0xff115d3f)),
               SizedBox(width: 6),
               Text(
                 'Selamat Datang',
@@ -261,8 +258,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: _submitting
                     ? null
                     : widget.isInitial
-                        ? () => Navigator.pushNamed<void>(context, '/login')
-                        : () => Navigator.pop(context),
+                    ? () => Navigator.pushNamed<void>(context, '/login')
+                    : () => Navigator.pop(context),
                 child: const Text.rich(
                   TextSpan(
                     style: TextStyle(color: _authMuted),
@@ -297,11 +294,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SvgPicture.asset(
-            'assets/icons/favicon.svg',
-            height: 24,
-            width: 24,
-          ),
+          SvgPicture.asset('assets/icons/favicon.svg', height: 24, width: 24),
           const SizedBox(width: 8),
           const Flexible(
             child: Text(
@@ -323,7 +316,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 48).clamp(0, double.infinity),
+                minHeight: (constraints.maxHeight - 48).clamp(
+                  0,
+                  double.infinity,
+                ),
               ),
               child: Center(
                 child: ConstrainedBox(
