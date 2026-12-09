@@ -42,21 +42,34 @@ class VoucherSection extends StatelessWidget {
                 color: RewardsColors.green700,
               ),
               const SizedBox(width: 6),
-              const Text(
-                'Voucher Saya',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: RewardsColors.ink,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Expanded(
-                child: Text(
-                  '(Redeemed)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: RewardsColors.muted),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Voucher Saya',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: RewardsColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        '(Redeemed)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: RewardsColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (loading)
@@ -69,21 +82,25 @@ class VoucherSection extends StatelessWidget {
                   ),
                 )
               else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: RewardsColors.mint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${redemptions.length} Aktif',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: RewardsColors.green900,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: RewardsColors.mint,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${redemptions.length} Aktif',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: RewardsColors.green900,
+                      ),
                     ),
                   ),
                 ),
