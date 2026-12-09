@@ -57,6 +57,37 @@ class ApiClient {
     return WasteBank.fromJson(decoded);
   }
 
+  Future<WasteBank> updateWasteBank(
+    String wasteBankId,
+    WasteBank wastebank, {
+    required String token,
+  }) async {
+    final response = await _client.patch(
+      _uri('/directory-api/v1/wastebanks/$wasteBankId/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(wastebank.toJson()),
+    );
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return WasteBank.fromJson(decoded);
+  }
+
+  Future<void> deleteWasteBank(
+    String wasteBankId, {
+    required String token,
+  }) async {
+    final response = await _client.delete(
+      _uri('/directory-api/v1/wastebanks/$wasteBankId/'),
+      headers: {'Accept': 'application/json', 'Authorization': 'Token $token'},
+    );
+    _ensureSuccess(response);
+  }
+
   Future<String> obtainToken(String username, String password) async {
     final response = await _client.post(
       _uri('/api/v1/auth/token/'),

@@ -11,7 +11,9 @@ import 'package:wastewhistle_mobile/widgets/reporting/report_form.dart';
 import 'package:wastewhistle_mobile/widgets/reporting/report_map.dart';
 
 class WasteBankFormPage extends StatefulWidget {
-  const WasteBankFormPage({super.key});
+  const WasteBankFormPage({super.key, this.wasteBank});
+
+  final WasteBank? wasteBank;
 
   @override
   State<WasteBankFormPage> createState() => _WasteBankFormPageState();
@@ -19,12 +21,24 @@ class WasteBankFormPage extends StatefulWidget {
 
 class _WasteBankFormPageState extends State<WasteBankFormPage> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _contactController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _latController = TextEditingController();
-  final _lonController = TextEditingController();
+  late final _nameController = TextEditingController(
+    text: widget.wasteBank?.name ?? '',
+  );
+  late final _addressController = TextEditingController(
+    text: widget.wasteBank?.address ?? '',
+  );
+  late final _contactController = TextEditingController(
+    text: widget.wasteBank?.contactNumber ?? '',
+  );
+  late final _emailController = TextEditingController(
+    text: widget.wasteBank?.email ?? '',
+  );
+  late final _latController = TextEditingController(
+    text: widget.wasteBank?.latitude.toString() ?? '',
+  );
+  late final _lonController = TextEditingController(
+    text: widget.wasteBank?.longitude.toString() ?? '',
+  );
 
   double? _pinLat;
   double? _pinLon;
@@ -36,6 +50,8 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
   void initState() {
     super.initState();
     _nameController.addListener(_onTextChanged);
+    _pinLat = widget.wasteBank?.latitude;
+    _pinLon = widget.wasteBank?.longitude;
   }
 
   void _onTextChanged() {
@@ -175,6 +191,7 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
       final emailText = _emailController.text.trim();
 
       final wasteBank = WasteBank(
+        id: widget.wasteBank?.id,
         name: _nameController.text.trim(),
         address: _addressController.text.trim(),
         contactNumber: contactText.isEmpty ? null : contactText,
@@ -183,13 +200,17 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
         longitude: longitude,
       );
 
-      final createdWasteBank = await context.read<ApiClient>().createWastebank(
-        wasteBank,
-        token: token,
-      );
+      final api = context.read<ApiClient>();
+      final savedWasteBank = widget.wasteBank == null
+          ? await api.createWastebank(wasteBank, token: token)
+          : await api.updateWasteBank(
+              widget.wasteBank!.id!,
+              wasteBank,
+              token: token,
+            );
       if (!mounted) return;
 
-      await _showSuccessDialog(createdWasteBank);
+      await _showSuccessDialog(savedWasteBank);
       if (mounted) {
         _leaving = true;
         Navigator.pop(context, true);
@@ -205,7 +226,7 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
 
       setState(() {
         _errorMessage =
-            'Gagal menambahkan bank sampah (${error.statusCode}): ${error.message}';
+            'Gagal ${widget.wasteBank == null ? 'menambahkan' : 'mengubah'} bank sampah (${error.statusCode}): ${error.message}';
       });
     } catch (_) {
       if (!mounted) return;
@@ -242,7 +263,9 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Bank sampah ditambahkan',
+                widget.wasteBank == null
+                    ? 'Bank sampah ditambahkan'
+                    : 'Bank sampah diperbarui',
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800,
                   fontSize: 17,
@@ -763,7 +786,11 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
                   onPressed: _isSubmitting ? null : _submit,
                   icon: const Icon(Icons.save_outlined, size: 18),
                   label: Text(
-                    _isSubmitting ? 'Menyimpan...' : 'Simpan Bank Sampah',
+                    _isSubmitting
+                        ? 'Menyimpan...'
+                        : widget.wasteBank == null
+                        ? 'Simpan Bank Sampah'
+                        : 'Simpan perubahan',
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -812,10 +839,14 @@ class _WasteBankFormPageState extends State<WasteBankFormPage> {
                           24,
                         ),
                         children: [
-                          const ReportBanner(
-                            'Tambah Bank Sampah',
+                          ReportBanner(
+                            widget.wasteBank == null
+                                ? 'Tambah Bank Sampah'
+                                : 'Edit Bank Sampah',
                             caption: 'DIREKTORI BANK SAMPAH',
-                            subtitle: 'Tandai titik lokasi bank sampah di peta dan lengkapi informasi kontaknya.',
+                            subtitle: widget.wasteBank == null
+                                ? 'Tandai titik lokasi bank sampah di peta dan lengkapi informasi kontaknya.'
+                                : 'Perbarui lokasi dan informasi bank sampah.',
                           ),
                           const SizedBox(height: 16),
                           if (isWide)
