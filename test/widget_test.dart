@@ -1,5 +1,11 @@
-import 'dart:convert';
+// This is a basic Flutter widget test.
+//
+// To perform an interaction with a widget in your test, use the WidgetTester
+// utility in the flutter_test package. For example, you can send tap and scroll
+// gestures. You can also use WidgetTester to find child widgets in the widget
+// tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,24 +16,7 @@ import 'package:wastewhistle_mobile/screens/menu.dart';
 import 'package:wastewhistle_mobile/screens/rewards.dart';
 import 'package:wastewhistle_mobile/services/api_client.dart';
 
-ApiClient _mockApiClient() => ApiClient(
-  client: MockClient((request) async {
-    final path = request.url.path;
-    if (path.endsWith('/auth/token/')) {
-      return http.Response(jsonEncode({'token': 'test-token'}), 200);
-    }
-    if (path.endsWith('/auth/me/')) {
-      return http.Response(
-        jsonEncode({'username': 'staff', 'is_staff': true}),
-        200,
-      );
-    }
-    if (path.endsWith('/auth/logout/')) {
-      return http.Response('', 204);
-    }
-    return http.Response(jsonEncode({'results': []}), 200);
-  }),
-);
+import 'package:wastewhistle_mobile/main.dart';
 
 Future<void> _loginAsStaff(WidgetTester tester) async {
   await tester.pumpWidget(MyApp(apiClient: _mockApiClient()));
