@@ -398,7 +398,36 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ),
         actions: [
-          if (isLoggedIn)
+          if (isLoggedIn) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Semantics(
+                label: 'Profil $activeUsername',
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF34C486), Color(0xFF0E7A52)],
+                    ),
+                  ),
+                  child: Text(
+                    activeUsername.isNotEmpty
+                        ? activeUsername[0].toUpperCase()
+                        : 'U',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: IconButton(
@@ -412,8 +441,8 @@ class _MyHomePageState extends State<MyHomePage> {
                   );
                 },
               ),
-            )
-          else
+            ),
+          ] else
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: IconButton(
