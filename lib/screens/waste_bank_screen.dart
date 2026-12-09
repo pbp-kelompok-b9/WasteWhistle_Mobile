@@ -2,7 +2,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:wastewhistle_mobile/models/waste_bank.dart';
+import 'package:wastewhistle_mobile/services/auth_state.dart';
 import 'package:wastewhistle_mobile/services/directory_api_client.dart';
+import 'package:wastewhistle_mobile/widgets/auth_guard.dart';
 
 import 'waste_bank_form.dart';
 
@@ -56,8 +58,86 @@ class _WasteBankPageState extends State<WasteBankPage> {
     if (wasCreated == true && mounted) await _reload();
   }
 
+  Future<void> _openEditForm(WasteBank bank) async {
+    if (bank.id == null) {
+      _showMessage('Bank sampah ini tidak memiliki ID yang valid.');
+      return;
+    }
+
+    final wasUpdated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (_) => WasteBankFormPage(wasteBank: bank),
+      ),
+    );
+    if (wasUpdated == true && mounted) {
+      await _reload();
+    }
+  }
+
+  Future<void> _deleteWasteBank(WasteBank bank) async {
+    if (bank.id == null) {
+      _showMessage('Bank sampah ini tidak memiliki ID yang valid.');
+      return;
+    }
+    if (!await ensureLoggedIn(context) || !mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Hapus bank sampah?'),
+        content: Text('"${bank.name}" akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final token = context.read<AuthState>().token;
+    if (token == null) {
+      _showMessage('Sesi login tidak tersedia.');
+      return;
+    }
+
+    try {
+      await context.read<ApiClient>().deleteWasteBank(bank.id!, token: token);
+      if (!mounted) return;
+      await _reload();
+      if (mounted) _showMessage('Bank sampah berhasil dihapus.');
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 401) {
+        await context.read<AuthState>().logout();
+      }
+      if (mounted) _showMessage('Gagal menghapus bank sampah (${error.statusCode}).');
+    } catch (_) {
+      if (mounted) _showMessage('Tidak dapat terhubung ke server.');
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final authState = context.watch<AuthState>();
+    final canManageWasteBanks = authState.isStaff;
+
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -73,8 +153,10 @@ class _WasteBankPageState extends State<WasteBankPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildHero(wastebankCount: wastebanks?.length),
-                  const SizedBox(height: 14),
-                  _buildRegistrationBanner(),
+                  if (canManageWasteBanks) ...[
+                    const SizedBox(height: 14),
+                    _buildRegistrationBanner(),
+                  ],
                   const SizedBox(height: 14),
                   _buildSearch(),
                   const SizedBox(height: 20),
@@ -87,7 +169,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _buildWasteBanks(snapshot),
+                  _buildWasteBanks(snapshot, canManageWasteBanks),
                 ],
               );
             },
@@ -97,7 +179,10 @@ class _WasteBankPageState extends State<WasteBankPage> {
     );
   }
 
-  Widget _buildWasteBanks(AsyncSnapshot<List<WasteBank>> snapshot) {
+  Widget _buildWasteBanks(
+    AsyncSnapshot<List<WasteBank>> snapshot,
+    bool canManageWasteBanks,
+  ) {
     if (snapshot.connectionState == ConnectionState.waiting) {
       return _buildStatusCard(
         const CircularProgressIndicator(),
@@ -143,7 +228,10 @@ class _WasteBankPageState extends State<WasteBankPage> {
           .map(
             (bank) => Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: _buildBankCard(bank),
+              child: _buildBankCard(
+                bank,
+                canManage: canManageWasteBanks && !bank.isOsm,
+              ),
             ),
           )
           .toList(),
@@ -251,7 +339,7 @@ class _WasteBankPageState extends State<WasteBankPage> {
     );
   }
 
-  Widget _buildBankCard(WasteBank bank) {
+  Widget _buildBankCard(WasteBank bank, {required bool canManage}) {
     final contactNumber = bank.contactNumber?.trim();
     final email = bank.email?.trim();
 
@@ -300,6 +388,38 @@ class _WasteBankPageState extends State<WasteBankPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(fontSize: 12, color: _muted),
+                ),
+              ],
+              if (canManage) ...[
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => _openEditForm(bank),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: const Text('Edit'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: _green,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 34),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus bank sampah',
+                      onPressed: () => _deleteWasteBank(bank),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: Colors.redAccent,
+                        size: 19,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
+                      ),
+                      padding: EdgeInsets.zero,
+                    ),
+                  ],
                 ),
               ],
             ],

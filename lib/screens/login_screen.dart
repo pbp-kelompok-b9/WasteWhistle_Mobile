@@ -67,11 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SvgPicture.asset(
-            'assets/icons/favicon.svg',
-            height: 24,
-            width: 24,
-          ),
+          SvgPicture.asset('assets/icons/favicon.svg', height: 24, width: 24),
           const SizedBox(width: 8),
           const Flexible(
             child: Text(

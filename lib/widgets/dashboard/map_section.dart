@@ -272,10 +272,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0x0A002115),
-          width: 0.8,
-        ),
+        border: Border.all(color: const Color(0x0A002115), width: 0.8),
         color: Colors.white,
         boxShadow: const [
           BoxShadow(
@@ -378,10 +375,7 @@ class WasteMapSectionState extends State<WasteMapSection> {
               height: 340,
               decoration: BoxDecoration(
                 color: const Color(0xFFEAEDFF),
-                border: Border.all(
-                  color: const Color(0xFFE2EDE6),
-                  width: 1,
-                ),
+                border: Border.all(color: const Color(0xFFE2EDE6), width: 1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Stack(
@@ -666,7 +660,8 @@ class WasteMapSectionState extends State<WasteMapSection> {
   }
 
   void _showReportPopupSheet(WasteReport report) {
-    final canManage = widget.isStaff ||
+    final canManage =
+        widget.isStaff ||
         report.isMine ||
         widget.myReportIds.contains(report.id);
 

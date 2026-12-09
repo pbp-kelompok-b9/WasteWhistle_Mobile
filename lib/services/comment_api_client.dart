@@ -1,5 +1,6 @@
 // lib/services/comment_api_client.dart
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -16,7 +17,8 @@ class ApiException implements Exception {
 }
 
 class CommentApiClient {
-  CommentApiClient({http.Client? client, this.baseUrl = apiBaseUrl}) : _client = client ?? http.Client();
+  CommentApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
+    : _client = client ?? http.Client();
 
   final http.Client _client;
   final String baseUrl;
@@ -54,10 +56,7 @@ class CommentApiClient {
         .toList();
   }
 
-  Future<Comment> createComment(
-    String content, {
-    required String token,
-  }) async {
+  Future<Comment> createComment(String content, {required String token}) async {
     final response = await _client.post(
       _uri(_basePath),
       headers: _headers(token: token, jsonBody: true),
@@ -81,10 +80,7 @@ class CommentApiClient {
     return Comment.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
-  Future<void> deleteComment(
-    int commentId, {
-    required String token,
-  }) async {
+  Future<void> deleteComment(int commentId, {required String token}) async {
     final response = await _client.delete(
       _uri('$_basePath$commentId/'),
       headers: _headers(token: token),

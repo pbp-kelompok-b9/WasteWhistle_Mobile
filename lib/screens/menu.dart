@@ -254,7 +254,7 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-Widget _buildHomeTab(String activeUsername, bool isStaff) {
+  Widget _buildHomeTab(String activeUsername, bool isStaff) {
     final myReportIds = _myReports.map((r) => r.id).toSet();
 
     return RefreshIndicator(
@@ -292,8 +292,10 @@ Widget _buildHomeTab(String activeUsername, bool isStaff) {
             children: [
               Container(
                 width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 18,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),

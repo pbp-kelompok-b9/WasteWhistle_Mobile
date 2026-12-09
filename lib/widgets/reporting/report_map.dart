@@ -122,8 +122,9 @@ class _ReportMapState extends State<ReportMap> {
   @override
   Widget build(BuildContext context) {
     final hasPin = widget.lat != null && widget.lon != null;
-    final initialCenter =
-        hasPin ? LatLng(widget.lat!, widget.lon!) : _defaultCenter;
+    final initialCenter = hasPin
+        ? LatLng(widget.lat!, widget.lon!)
+        : _defaultCenter;
 
     final mapContent = ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -248,9 +249,7 @@ class _ReportMapState extends State<ReportMap> {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        hasPin
-                            ? 'Titik ditandai'
-                            : 'Ketuk peta untuk menandai',
+                        hasPin ? 'Titik ditandai' : 'Ketuk peta untuk menandai',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -398,10 +397,7 @@ class _ReportMapState extends State<ReportMap> {
       return SizedBox(height: widget.height, child: mapContent);
     }
 
-    return AspectRatio(
-      aspectRatio: 1,
-      child: mapContent,
-    );
+    return AspectRatio(aspectRatio: 1, child: mapContent);
   }
 }
 
@@ -443,11 +439,7 @@ class _WastePinMarker extends StatelessWidget {
       color: Color(0xFFDC2626),
       size: 40,
       shadows: [
-        Shadow(
-          color: Color(0x40000000),
-          blurRadius: 6,
-          offset: Offset(0, 3),
-        ),
+        Shadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 3)),
       ],
     );
   }

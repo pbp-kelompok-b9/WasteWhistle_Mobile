@@ -13,7 +13,8 @@ class Comment {
     this.isEdited = false,
   });
 
-  factory Comment.fromJson(Map<String, dynamic> json) => _$CommentFromJson(json);
+  factory Comment.fromJson(Map<String, dynamic> json) =>
+      _$CommentFromJson(json);
 
   @JsonKey(includeToJson: false)
   final int id;

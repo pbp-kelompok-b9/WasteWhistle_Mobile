@@ -29,7 +29,9 @@ ApiClient _mockApiClient() => ApiClient(
 );
 
 void main() {
-  testWidgets('Reporting kembali ke tab asal dan dapat memilih tab lain', (tester) async {
+  testWidgets('Reporting kembali ke tab asal dan dapat memilih tab lain', (
+    tester,
+  ) async {
     await tester.pumpWidget(MyApp(apiClient: _mockApiClient()));
     await tester.pump();
     await tester.tap(find.text('Bank Sampah').last);
@@ -41,14 +43,20 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      1,
+    );
     await tester.tap(find.byTooltip('Lapor Sampah'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Edukasi').last);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 2);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
     await tester.tap(find.text('Hadiah').last);
     await tester.pump();
     expect(find.byType(RewardsPage), findsOneWidget);
@@ -74,33 +82,34 @@ void main() {
     expect(quiz.answers['q1']?.correctBin, 'organik');
   });
 
-  testWidgets('Staff login menampilkan kontrol CRUD Edukasi dan logout menyembunyikannya', (
-    tester,
-  ) async {
-    await tester.pumpWidget(MyApp(apiClient: _mockApiClient()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Staff login menampilkan kontrol CRUD Edukasi dan logout menyembunyikannya',
+    (tester) async {
+      await tester.pumpWidget(MyApp(apiClient: _mockApiClient()));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Edukasi'));
-    await tester.pumpAndSettle();
-    final guideHeader = find.widgetWithText(Row, 'Penanganan Sampah');
-    final addGuide = find.descendant(
-      of: guideHeader,
-      matching: find.byTooltip('Tambah'),
-    );
-    expect(guideHeader, findsOneWidget);
-    expect(addGuide, findsNothing);
+      await tester.tap(find.text('Edukasi'));
+      await tester.pumpAndSettle();
+      final guideHeader = find.widgetWithText(Row, 'Penanganan Sampah');
+      final addGuide = find.descendant(
+        of: guideHeader,
+        matching: find.byTooltip('Tambah'),
+      );
+      expect(guideHeader, findsOneWidget);
+      expect(addGuide, findsNothing);
 
-    await tester.tap(find.byTooltip('Masuk'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'staff');
-    await tester.enterText(find.byType(TextFormField).at(1), 'secret');
-    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Masuk'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'staff');
+      await tester.enterText(find.byType(TextFormField).at(1), 'secret');
+      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.pumpAndSettle();
 
-    expect(addGuide, findsOneWidget);
+      expect(addGuide, findsOneWidget);
 
-    await tester.tap(find.byTooltip('Keluar'));
-    await tester.pumpAndSettle();
-    expect(addGuide, findsNothing);
-  });
+      await tester.tap(find.byTooltip('Keluar'));
+      await tester.pumpAndSettle();
+      expect(addGuide, findsNothing);
+    },
+  );
 }

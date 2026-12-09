@@ -133,11 +133,7 @@ class CommentSectionState extends State<CommentSection> {
     }
 
     try {
-      await _client.updateComment(
-        comment.id,
-        updatedText,
-        token: token,
-      );
+      await _client.updateComment(comment.id, updatedText, token: token);
       if (!mounted) return;
       _showSnack('Komentar diperbarui.');
       await refreshComments();
@@ -169,7 +165,10 @@ class CommentSectionState extends State<CommentSection> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+        content: Text(
+          message,
+          style: GoogleFonts.plusJakartaSans(fontSize: 12),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -221,10 +220,7 @@ class CommentSectionState extends State<CommentSection> {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
@@ -342,10 +338,7 @@ class CommentSectionState extends State<CommentSection> {
         decoration: BoxDecoration(
           color: const Color(0xFFF8FBF9),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: const Color(0xFFC4E8D3),
-            width: 1.5,
-          ),
+          border: Border.all(color: const Color(0xFFC4E8D3), width: 1.5),
         ),
         child: Center(
           child: Text(
@@ -376,8 +369,8 @@ class CommentSectionState extends State<CommentSection> {
             final initial = comment.username.isNotEmpty
                 ? comment.username[0].toUpperCase()
                 : 'U';
-            final isOwner = comment.username.toLowerCase() ==
-                activeUsername.toLowerCase();
+            final isOwner =
+                comment.username.toLowerCase() == activeUsername.toLowerCase();
             final canManage = isOwner || isStaff;
 
             return Container(
@@ -545,10 +538,7 @@ class CommentSectionState extends State<CommentSection> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color(0x0A002115),
-                  width: 0.8,
-                ),
+                border: Border.all(color: const Color(0x0A002115), width: 0.8),
                 color: Colors.white,
                 boxShadow: const [
                   BoxShadow(
